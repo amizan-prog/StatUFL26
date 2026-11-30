@@ -1,3 +1,7 @@
+
+
+HTML icon
+admin-v3
 <!DOCTYPE html>
 <html lang="ms">
 <head>
@@ -282,20 +286,28 @@
       await db.auth.signOut();
     }
 
-    // DATA FETCHING & REALTIME
-    async function fetchUnits() {
-      const { data, error } = await db
-        .from('unit_status')
-        .select('*')
-        .order('unit', { ascending: true });
+    // DATA FETCHING & REALTIME (with auto-retry & clear error diagnostics)
+    async function fetchUnits(retryCount = 0) {
+      try {
+        const { data, error } = await db
+          .from('unit_status')
+          .select('*')
+          .order('unit', { ascending: true });
 
-      if (error) {
-        showToast('Ralat memuat data: ' + error.message, true);
-        return;
+        if (error) {
+          showToast('Ralat pangkalan data: ' + error.message, true);
+          return;
+        }
+        units = (data || []).filter(row => !deletedUnitCodes.has(String(row.unit || '').toUpperCase()));
+        updateCounts();
+        renderUnits();
+      } catch (err) {
+        if (retryCount < 2) {
+          setTimeout(() => fetchUnits(retryCount + 1), 1500);
+          return;
+        }
+        showToast('Gagal menyambung ke pelayan Supabase. Semak sambungan internet atau status projek Supabase.', true);
       }
-      units = (data || []).filter(row => !deletedUnitCodes.has(String(row.unit || '').toUpperCase()));
-      updateCounts();
-      renderUnits();
     }
 
     let realtimeSubscribed = false;
@@ -962,3 +974,4 @@
   </script>
 </body>
 </html>
+Analysing
