@@ -195,6 +195,22 @@
       WRR: 'WAD RADIONUKLID'
     };
 
+    // Load any custom unit names saved locally
+    try {
+      const savedNames = JSON.parse(localStorage.getItem('statufl_unit_names') || '{}');
+      Object.assign(UNIT_NAMES, savedNames);
+    } catch (_) {}
+
+    function saveCustomUnitName(code, title) {
+      if (!code || !title) return;
+      UNIT_NAMES[code] = title;
+      try {
+        const savedNames = JSON.parse(localStorage.getItem('statufl_unit_names') || '{}');
+        savedNames[code] = title;
+        localStorage.setItem('statufl_unit_names', JSON.stringify(savedNames));
+      } catch (_) {}
+    }
+
     const STATUS_OPTIONS = [
       { value: 'Tidak Aktif', label: 'Tidak Aktif' },
       { value: 'Belum Diterima', label: 'Belum Diterima' },
@@ -204,6 +220,7 @@
     ];
 
     let units = [];
+    let draftUnits = []; // Unsaved newly created units (pinned at top until saved)
     let currentFilter = 'all';
     let searchQuery = '';
 
@@ -301,16 +318,21 @@
         .subscribe();
     }
 
+    function getAllUnits() {
+      return [...draftUnits, ...units];
+    }
+
     function updateCounts() {
-      $('countAll').textContent = units.length;
-      $('countActive').textContent = units.filter(u =>
+      const all = getAllUnits();
+      $('countAll').textContent = all.length;
+      $('countActive').textContent = all.filter(u =>
         ['Inden Baru Diterima', 'Inden Sedang Diproses'].includes(u.drip) ||
         ['Inden Baru Diterima', 'Inden Sedang Diproses'].includes(u.bukan_ubat)
       ).length;
-      $('countReady').textContent = units.filter(u =>
+      $('countReady').textContent = all.filter(u =>
         u.drip === 'Inden Sedia Diambil' || u.bukan_ubat === 'Inden Sedia Diambil'
       ).length;
-      $('countTrolley').textContent = units.filter(u =>
+      $('countTrolley').textContent = all.filter(u =>
         String(u.perlu_troli).toLowerCase() === 'yes'
       ).length;
     }
@@ -352,6 +374,7 @@
     }
 
     function updateCardStyle(card) {
+      if (card.dataset.isNew === 'true') return;
       const drip = card.querySelector('[data-field="drip"]').value;
       const bukanUbat = card.querySelector('[data-field="bukan_ubat"]').value;
       const urgency = card.querySelector('[data-field="urgency"]').value;
@@ -369,9 +392,46 @@
       }
     }
 
+    // Create a new blank draft card at the top of the list
+    function createNewUnitCard(sourceUnit = null) {
+      const tempId = 'NEW_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const newDraft = {
+        _tempId: tempId,
+        _isNew: true,
+        unit: 'KOD_BARU',
+        _customTitle: 'NAMA UNIT BARU',
+        drip: sourceUnit ? sourceUnit.drip : 'Belum Diterima',
+        bukan_ubat: sourceUnit ? sourceUnit.bukan_ubat : 'Belum Diterima',
+        jumlah_troli: sourceUnit ? (Number(sourceUnit.jumlah_troli) || 0) : 0,
+        perlu_troli: sourceUnit ? (sourceUnit.perlu_troli || 'No') : 'No',
+        priority: sourceUnit ? (sourceUnit.priority || '') : '',
+        direct_issue: sourceUnit ? (sourceUnit.direct_issue || '') : '',
+        updated_at: null
+      };
+      // Unshift puts newest draft first
+      draftUnits.unshift(newDraft);
+      updateCounts();
+      renderUnits();
+
+      // Scroll smoothly to top & focus the badge of the newly created card
+      const newCard = document.querySelector(`[data-card="${tempId}"]`);
+      if (newCard) {
+        newCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const badgeEl = newCard.querySelector('[data-edit-badge]');
+        if (badgeEl) badgeEl.click();
+      }
+    }
+
     function renderUnits() {
       const q = searchQuery.toLowerCase().trim();
-      const filtered = units.filter(u => {
+
+      // Sort saved units alphabetically by unit code (app sorting)
+      const sortedSaved = [...units].sort((a, b) =>
+        String(a.unit || '').localeCompare(String(b.unit || ''), 'ms', { numeric: true })
+      );
+
+      // Filter saved units according to search & active filter
+      const filteredSaved = sortedSaved.filter(u => {
         const name = (UNIT_NAMES[u.unit] || '').toLowerCase();
         const matchesQuery = !q || u.unit.toLowerCase().includes(q) || name.includes(q);
         if (!matchesQuery) return false;
@@ -382,23 +442,55 @@
         return true;
       });
 
-      $('unitsGrid').innerHTML = filtered.map(u => {
+      // Newly created draft units ALWAYS display first until "Simpan Perubahan" is clicked
+      const displayList = [...draftUnits, ...filteredSaved];
+
+      $('unitsGrid').innerHTML = displayList.map(u => {
+        const isNew = Boolean(u._isNew);
+        const cardId = isNew ? u._tempId : u.unit;
+        const unitTitle = isNew ? (u._customTitle || 'NAMA UNIT BARU') : (UNIT_NAMES[u.unit] || u.unit);
         const isReady = u.drip === 'Inden Sedia Diambil' || u.bukan_ubat === 'Inden Sedia Diambil';
         const isUrgent = u.priority === 'High' || String(u.direct_issue).toLowerCase() === 'yes';
         const urgencyVal = u.priority === 'High' ? 'high' : (String(u.direct_issue).toLowerCase() === 'yes' ? 'direct' : 'normal');
 
+        const borderClass = isNew
+          ? 'border-brand-600 ring-2 ring-brand-500/20'
+          : (isReady ? 'border-emerald-500' : isUrgent ? 'border-red-500' : 'border-slate-200 dark:border-slate-800');
+
         return `
-        <div data-card="${esc(u.unit)}" class="bg-white dark:bg-slate-900 border-2 ${isReady ? 'border-emerald-500' : isUrgent ? 'border-red-500' : 'border-slate-200 dark:border-slate-800'} rounded-2xl p-4 shadow-sm space-y-3.5 transition">
+        <div data-card="${esc(cardId)}" data-is-new="${isNew}" class="bg-white dark:bg-slate-900 border-2 ${borderClass} rounded-2xl p-4 shadow-sm space-y-3.5 transition">
           <!-- Card Header -->
           <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <span class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white font-mono font-bold text-sm shrink-0">${esc(u.unit)}</span>
-              <div class="min-w-0">
-                <h2 class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate" title="${esc(UNIT_NAMES[u.unit] || u.unit)}">${esc(UNIT_NAMES[u.unit] || u.unit)}</h2>
-                <span class="text-[10px] text-slate-400">Kemas kini: ${u.updated_at ? new Date(u.updated_at).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '-'}</span>
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <!-- Unit Code Badge (clickable to edit on new cards) -->
+              <span ${isNew ? 'data-edit-badge title="Klik untuk edit kod unit"' : ''}
+                class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white font-mono font-bold text-sm shrink-0 ${isNew ? 'cursor-pointer ring-2 ring-brand-500/60 hover:bg-brand-700' : ''}">${esc(u.unit)}</span>
+              <div class="min-w-0 flex-1">
+                <!-- Unit Name Title (clickable to edit on new cards) -->
+                <h2 ${isNew ? 'data-edit-title title="Klik untuk edit nama unit"' : `title="${esc(unitTitle)}"`}
+                  class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate ${isNew ? 'cursor-pointer underline decoration-dashed decoration-brand-500 underline-offset-4 hover:text-brand-600' : ''}">${esc(unitTitle)}</h2>
+                <span class="text-[10px] text-slate-400">
+                  ${isNew
+                    ? '<span class="text-brand-600 dark:text-brand-400 font-semibold">Unit baharu • Klik kod/nama untuk edit</span>'
+                    : `Kemas kini: ${u.updated_at ? new Date(u.updated_at).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' }) : '-'}`}
+                </span>
               </div>
             </div>
-            ${isReady ? '<span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-[10px] font-extrabold shrink-0">SEDIA</span>' : ''}
+
+            <!-- Upper Right Corner: SEDIA badge + "+" and "x" buttons -->
+            <div class="flex items-center gap-1 shrink-0">
+              ${isReady ? '<span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-[10px] font-extrabold mr-0.5">SEDIA</span>' : ''}
+              <button type="button" data-add-card
+                class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-600 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs font-bold transition"
+                title="Tambah kad unit baharu">
+                <i class="fa-solid fa-plus"></i>
+              </button>
+              <button type="button" data-remove-card
+                class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-red-600 hover:text-white text-slate-600 dark:text-slate-300 flex items-center justify-center text-xs font-bold transition"
+                title="Buang kad unit ini">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
           </div>
 
           <!-- Drip & Bukan Ubat Dropdowns -->
@@ -448,19 +540,76 @@
           </div>
 
           <!-- Save Button -->
-          <button type="button" data-save="${esc(u.unit)}"
-            class="save-btn w-full py-2 px-3 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-brand-600 dark:hover:bg-brand-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <button type="button" data-save="${esc(cardId)}"
+            class="save-btn w-full py-2 px-3 rounded-xl ${isNew ? 'bg-brand-600 ring-2 ring-brand-500/40' : 'bg-slate-900 dark:bg-slate-800'} hover:bg-brand-600 dark:hover:bg-brand-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
             <i class="fa-solid fa-floppy-disk"></i>
-            <span>Simpan Perubahan</span>
+            <span>${isNew ? 'Simpan Perubahan *' : 'Simpan Perubahan'}</span>
           </button>
         </div>`;
       }).join('');
+    }
+
+    // Inline editor helper for badge (unit code) and title (unit name) on new unit cards
+    function enableInlineEdit(el, draft, prop, isCode) {
+      if (el.querySelector('input')) return;
+      const currentVal = draft[prop] || '';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = (currentVal === 'KOD_BARU' || currentVal === 'NAMA UNIT BARU') ? '' : currentVal;
+      input.placeholder = isCode ? 'Cth: W10A' : 'Cth: WAD ONKOLOGI 10A';
+      input.className = isCode
+        ? 'w-24 px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono font-bold text-sm uppercase outline-none ring-2 ring-brand-400'
+        : 'w-full px-2 py-0.5 rounded border border-brand-500 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs font-bold uppercase outline-none';
+
+      el.textContent = '';
+      el.appendChild(input);
+      input.focus();
+      input.select();
+
+      const commit = () => {
+        const cleaned = input.value.trim().toUpperCase();
+        if (cleaned) {
+          draft[prop] = cleaned;
+        } else if (!draft[prop]) {
+          draft[prop] = isCode ? 'KOD_BARU' : 'NAMA UNIT BARU';
+        }
+        el.textContent = draft[prop];
+        if (!isCode) el.title = draft[prop];
+      };
+
+      input.addEventListener('blur', commit);
+      input.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          input.blur();
+        } else if (ev.key === 'Escape') {
+          el.textContent = currentVal;
+        }
+      });
     }
 
     // EVENT DELEGATION FOR CARDS
     $('unitsGrid').addEventListener('change', e => {
       const card = e.target.closest('[data-card]');
       if (!card) return;
+
+      const cardId = card.dataset.card;
+      const isNew = card.dataset.isNew === 'true';
+
+      // Sync draft object state if editing a draft card
+      if (isNew) {
+        const draft = draftUnits.find(d => d._tempId === cardId);
+        if (draft) {
+          draft.drip = card.querySelector('[data-field="drip"]').value;
+          draft.bukan_ubat = card.querySelector('[data-field="bukan_ubat"]').value;
+          draft.jumlah_troli = Math.max(0, Number(card.querySelector('[data-field="jumlah_troli"]').value) || 0);
+          draft.perlu_troli = card.querySelector('[data-field="perlu_troli"]').value;
+          const urg = card.querySelector('[data-field="urgency"]').value;
+          draft.priority = urg === 'high' ? 'High' : '';
+          draft.direct_issue = urg === 'direct' ? 'Yes' : '';
+          updateCounts();
+        }
+      }
 
       // Immediately re-colour the changed dropdown & outer card border
       if (e.target.matches('select[data-field]')) {
@@ -483,7 +632,59 @@
       const card = e.target.closest('[data-card]');
       if (!card) return;
 
-      // Stepper +/- buttons for trolley quantity
+      const cardId = card.dataset.card;
+      const isNew = card.dataset.isNew === 'true';
+
+      // 1) "+" button: Create new unit card
+      if (e.target.closest('[data-add-card]')) {
+        createNewUnitCard();
+        return;
+      }
+
+      // 2) "x" button: Remove unit card
+      if (e.target.closest('[data-remove-card]')) {
+        if (isNew) {
+          draftUnits = draftUnits.filter(d => d._tempId !== cardId);
+          updateCounts();
+          renderUnits();
+          showToast('Kad unit baharu dibuang.');
+          return;
+        }
+
+        if (!confirm(`Adakah anda pasti mahu membuang unit "${cardId}" secara kekal?`)) return;
+
+        const { error } = await db
+          .from('unit_status')
+          .delete()
+          .eq('unit', cardId);
+
+        if (error) {
+          showToast(`Gagal membuang ${cardId}: ${error.message}`, true);
+        } else {
+          units = units.filter(u => u.unit !== cardId);
+          updateCounts();
+          renderUnits();
+          showToast(`Unit ${cardId} telah dibuang.`);
+        }
+        return;
+      }
+
+      // 3) Inline edit badge (unit code) or title (unit name) on newly created card
+      const badgeEl = e.target.closest('[data-edit-badge]');
+      if (badgeEl && isNew) {
+        const draft = draftUnits.find(d => d._tempId === cardId);
+        if (draft) enableInlineEdit(badgeEl, draft, 'unit', true);
+        return;
+      }
+
+      const titleEl = e.target.closest('[data-edit-title]');
+      if (titleEl && isNew) {
+        const draft = draftUnits.find(d => d._tempId === cardId);
+        if (draft) enableInlineEdit(titleEl, draft, '_customTitle', false);
+        return;
+      }
+
+      // 4) Stepper +/- buttons for trolley quantity
       const stepBtn = e.target.closest('[data-step]');
       if (stepBtn) {
         const input = card.querySelector('[data-field="jumlah_troli"]');
@@ -493,10 +694,9 @@
         return;
       }
 
-      // Save button
+      // 5) Save button ("Simpan Perubahan")
       const saveBtn = e.target.closest('[data-save]');
       if (saveBtn) {
-        const unitCode = saveBtn.dataset.save;
         const drip = card.querySelector('[data-field="drip"]').value;
         const bukan_ubat = card.querySelector('[data-field="bukan_ubat"]').value;
         const jumlah_troli = Math.max(0, Number(card.querySelector('[data-field="jumlah_troli"]').value) || 0);
@@ -505,7 +705,68 @@
 
         const priority = urgency === 'high' ? 'High' : '';
         const direct_issue = urgency === 'direct' ? 'Yes' : '';
+        const nowIso = new Date().toISOString();
 
+        // Saving a newly created draft unit -> insert into DB & move into sorted list
+        if (isNew) {
+          const draft = draftUnits.find(d => d._tempId === cardId);
+          const newCode = (draft?.unit || '').trim().toUpperCase();
+          const newTitle = (draft?._customTitle || '').trim().toUpperCase();
+
+          if (!newCode || newCode === 'KOD_BARU') {
+            showToast('Sila klik pada kod unit untuk masukkan kod unit terlebih dahulu.', true);
+            const b = card.querySelector('[data-edit-badge]');
+            if (b) b.click();
+            return;
+          }
+
+          if (units.some(u => u.unit.toUpperCase() === newCode)) {
+            showToast(`Kod unit "${newCode}" sudah wujud.`, true);
+            return;
+          }
+
+          saveBtn.disabled = true;
+          saveBtn.querySelector('span').textContent = 'Menyimpan...';
+
+          const payload = {
+            unit: newCode,
+            drip,
+            bukan_ubat,
+            jumlah_troli,
+            perlu_troli,
+            priority,
+            direct_issue,
+            updated_at: nowIso
+          };
+
+          const { data: inserted, error } = await db
+            .from('unit_status')
+            .insert([payload])
+            .select();
+
+          saveBtn.disabled = false;
+
+          if (error) {
+            showToast(`Gagal mencipta ${newCode}: ${error.message}`, true);
+            saveBtn.querySelector('span').textContent = 'Cuba Lagi';
+            return;
+          }
+
+          if (newTitle && newTitle !== 'NAMA UNIT BARU') {
+            saveCustomUnitName(newCode, newTitle);
+          }
+
+          // Remove from pinned drafts & add to main units so it follows app alphabetical sorting
+          draftUnits = draftUnits.filter(d => d._tempId !== cardId);
+          units.push(inserted && inserted[0] ? inserted[0] : payload);
+          updateCounts();
+          renderUnits();
+          showToast(`Unit baharu ${newCode} berjaya disimpan!`);
+          return;
+        }
+
+        // Saving an existing unit
+        const unitCode = saveBtn.dataset.save;
         saveBtn.disabled = true;
         saveBtn.querySelector('span').textContent = 'Menyimpan...';
 
@@ -518,7 +779,7 @@
             perlu_troli,
             priority,
             direct_issue,
-            updated_at: new Date().toISOString()
+            updated_at: nowIso
           })
           .eq('unit', unitCode);
 
@@ -528,10 +789,22 @@
           showToast(`Gagal simpan ${unitCode}: ${error.message}`, true);
           saveBtn.querySelector('span').textContent = 'Cuba Lagi';
         } else {
+          const idx = units.findIndex(u => u.unit === unitCode);
+          if (idx !== -1) {
+            units[idx] = {
+              ...units[idx],
+              drip,
+              bukan_ubat,
+              jumlah_troli,
+              perlu_troli,
+              priority,
+              direct_issue,
+              updated_at: nowIso
+            };
+          }
+          updateCounts();
+          renderUnits();
           showToast(`${unitCode} berjaya dikemas kini!`);
-          saveBtn.classList.remove('bg-brand-600', 'ring-2', 'ring-brand-500/40');
-          saveBtn.classList.add('bg-emerald-600');
-          saveBtn.querySelector('span').textContent = 'Tersimpan ✓';
         }
       }
     });
