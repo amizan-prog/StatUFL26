@@ -211,6 +211,7 @@
 
     let units = [];
     let draftUnits = []; // Unsaved newly created units (pinned at top until saved)
+    let deletedUnitCodes = new Set(); // Guard against stale realtime/cache re-popups
     let currentFilter = 'all';
     let searchQuery = '';
 
@@ -292,7 +293,7 @@
         showToast('Ralat memuat data: ' + error.message, true);
         return;
       }
-      units = data || [];
+      units = (data || []).filter(row => !deletedUnitCodes.has(String(row.unit || '').toUpperCase()));
       updateCounts();
       renderUnits();
     }
@@ -302,7 +303,21 @@
       if (realtimeSubscribed) return;
       realtimeSubscribed = true;
       db.channel('admin-unit-status')
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'unit_status' }, () => {
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'unit_status' }, payload => {
+          if (payload.eventType === 'DELETE') {
+            const removedCode = String(payload.old?.unit || '').toUpperCase();
+            if (removedCode) {
+              deletedUnitCodes.add(removedCode);
+              units = units.filter(u => String(u.unit || '').toUpperCase() !== removedCode);
+              updateCounts();
+              renderUnits();
+            }
+            return;
+          }
+          if (payload.eventType === 'INSERT') {
+            const newCode = String(payload.new?.unit || '').toUpperCase();
+            deletedUnitCodes.delete(newCode);
+          }
           fetchUnits();
         })
         .subscribe();
@@ -418,11 +433,13 @@
         String(a.unit || '').localeCompare(String(b.unit || ''), 'ms', { numeric: true })
       );
 
+      // When filter is 'all', show ALL saved units (unless user explicitly typed in the search box)
       const filteredSaved = sortedSaved.filter(u => {
         const name = getUnitDisplayName(u).toLowerCase();
         const matchesQuery = !q || u.unit.toLowerCase().includes(q) || name.includes(q);
         if (!matchesQuery) return false;
 
+        if (currentFilter === 'all') return true;
         if (currentFilter === 'ready') return u.drip === 'Inden Sedia Diambil' || u.bukan_ubat === 'Inden Sedia Diambil';
         if (currentFilter === 'active') return ['Inden Baru Diterima', 'Inden Sedang Diproses'].includes(u.drip) || ['Inden Baru Diterima', 'Inden Sedang Diproses'].includes(u.bukan_ubat);
         if (currentFilter === 'trolley') return String(u.perlu_troli).toLowerCase() === 'yes';
@@ -632,7 +649,7 @@
         return;
       }
 
-      // 2) "x" button: Remove unit card
+      // 2) "x" button: Remove unit card permanently from Supabase
       if (e.target.closest('[data-remove-card]')) {
         if (isNew) {
           draftUnits = draftUnits.filter(d => d._tempId !== cardId);
@@ -644,18 +661,26 @@
 
         if (!confirm(`Adakah anda pasti mahu membuang unit "${cardId}" secara kekal?`)) return;
 
-        const { error } = await db
+        const targetCodeUpper = String(cardId || '').trim().toUpperCase();
+        deletedUnitCodes.add(targetCodeUpper);
+
+        const { data: deletedRows, error } = await db
           .from('unit_status')
           .delete()
-          .eq('unit', cardId);
+          .ilike('unit', cardId.trim())
+          .select('unit');
 
         if (error) {
+          deletedUnitCodes.delete(targetCodeUpper);
           showToast(`Gagal membuang ${cardId}: ${error.message}`, true);
+        } else if (!deletedRows || deletedRows.length === 0) {
+          deletedUnitCodes.delete(targetCodeUpper);
+          showToast(`Gagal membuang ${cardId}: Sila semak polisi DELETE pada jadual Supabase unit_status.`, true);
         } else {
-          units = units.filter(u => u.unit !== cardId);
+          units = units.filter(u => String(u.unit || '').trim().toUpperCase() !== targetCodeUpper);
           updateCounts();
           renderUnits();
-          showToast(`Unit ${cardId} telah dibuang.`);
+          showToast(`Unit ${cardId} telah dibuang secara kekal.`);
         }
         return;
       }
@@ -721,6 +746,8 @@
 
           saveBtn.disabled = true;
           saveBtn.querySelector('span').textContent = 'Menyimpan...';
+
+          deletedUnitCodes.delete(newCode);
 
           const payload = {
             unit: newCode,
@@ -917,6 +944,11 @@
       const btn = e.target.closest('.filter-btn');
       if (!btn) return;
       currentFilter = btn.dataset.filter;
+      // Clicking "Semua" resets any lingering search filter so ALL unit cards are displayed
+      if (currentFilter === 'all' && searchQuery) {
+        searchQuery = '';
+        $('searchInput').value = '';
+      }
       document.querySelectorAll('.filter-btn').forEach(b => {
         b.classList.remove('bg-brand-600', 'text-white');
         b.classList.add('bg-white', 'dark:bg-slate-900', 'border', 'border-slate-200', 'dark:border-slate-800');
