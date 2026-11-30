@@ -195,20 +195,10 @@
       WRR: 'WAD RADIONUKLID'
     };
 
-    // Load any custom unit names saved locally
-    try {
-      const savedNames = JSON.parse(localStorage.getItem('statufl_unit_names') || '{}');
-      Object.assign(UNIT_NAMES, savedNames);
-    } catch (_) {}
-
-    function saveCustomUnitName(code, title) {
-      if (!code || !title) return;
-      UNIT_NAMES[code] = title;
-      try {
-        const savedNames = JSON.parse(localStorage.getItem('statufl_unit_names') || '{}');
-        savedNames[code] = title;
-        localStorage.setItem('statufl_unit_names', JSON.stringify(savedNames));
-      } catch (_) {}
+    function getUnitDisplayName(u) {
+      const dbName = String(u?.unit_name ?? '').trim();
+      if (dbName) return dbName;
+      return UNIT_NAMES[u?.unit] || u?.unit || '';
     }
 
     const STATUS_OPTIONS = [
@@ -399,7 +389,7 @@
         _tempId: tempId,
         _isNew: true,
         unit: 'KOD_BARU',
-        _customTitle: 'NAMA UNIT BARU',
+        unit_name: 'NAMA UNIT BARU',
         drip: sourceUnit ? sourceUnit.drip : 'Belum Diterima',
         bukan_ubat: sourceUnit ? sourceUnit.bukan_ubat : 'Belum Diterima',
         jumlah_troli: sourceUnit ? (Number(sourceUnit.jumlah_troli) || 0) : 0,
@@ -408,12 +398,10 @@
         direct_issue: sourceUnit ? (sourceUnit.direct_issue || '') : '',
         updated_at: null
       };
-      // Unshift puts newest draft first
       draftUnits.unshift(newDraft);
       updateCounts();
       renderUnits();
 
-      // Scroll smoothly to top & focus the badge of the newly created card
       const newCard = document.querySelector(`[data-card="${tempId}"]`);
       if (newCard) {
         newCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -425,14 +413,13 @@
     function renderUnits() {
       const q = searchQuery.toLowerCase().trim();
 
-      // Sort saved units alphabetically by unit code (app sorting)
+      // Sort saved units alphabetically by unit code
       const sortedSaved = [...units].sort((a, b) =>
         String(a.unit || '').localeCompare(String(b.unit || ''), 'ms', { numeric: true })
       );
 
-      // Filter saved units according to search & active filter
       const filteredSaved = sortedSaved.filter(u => {
-        const name = (UNIT_NAMES[u.unit] || '').toLowerCase();
+        const name = getUnitDisplayName(u).toLowerCase();
         const matchesQuery = !q || u.unit.toLowerCase().includes(q) || name.includes(q);
         if (!matchesQuery) return false;
 
@@ -448,7 +435,7 @@
       $('unitsGrid').innerHTML = displayList.map(u => {
         const isNew = Boolean(u._isNew);
         const cardId = isNew ? u._tempId : u.unit;
-        const unitTitle = isNew ? (u._customTitle || 'NAMA UNIT BARU') : (UNIT_NAMES[u.unit] || u.unit);
+        const unitTitle = getUnitDisplayName(u);
         const isReady = u.drip === 'Inden Sedia Diambil' || u.bukan_ubat === 'Inden Sedia Diambil';
         const isUrgent = u.priority === 'High' || String(u.direct_issue).toLowerCase() === 'yes';
         const urgencyVal = u.priority === 'High' ? 'high' : (String(u.direct_issue).toLowerCase() === 'yes' ? 'direct' : 'normal');
@@ -466,9 +453,9 @@
               <span ${isNew ? 'data-edit-badge title="Klik untuk edit kod unit"' : ''}
                 class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white font-mono font-bold text-sm shrink-0 ${isNew ? 'cursor-pointer ring-2 ring-brand-500/60 hover:bg-brand-700' : ''}">${esc(u.unit)}</span>
               <div class="min-w-0 flex-1">
-                <!-- Unit Name Title (clickable to edit on new cards) -->
-                <h2 ${isNew ? 'data-edit-title title="Klik untuk edit nama unit"' : `title="${esc(unitTitle)}"`}
-                  class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate ${isNew ? 'cursor-pointer underline decoration-dashed decoration-brand-500 underline-offset-4 hover:text-brand-600' : ''}">${esc(unitTitle)}</h2>
+                <!-- Unit Name Title (clickable to edit on new & existing cards) -->
+                <h2 data-edit-title title="${isNew ? 'Klik untuk edit nama unit' : `${esc(unitTitle)} (Klik untuk edit nama)`}"
+                  class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate cursor-pointer ${isNew ? 'underline decoration-dashed decoration-brand-500 underline-offset-4 hover:text-brand-600' : 'hover:text-brand-600'}">${esc(unitTitle)}</h2>
                 <span class="text-[10px] text-slate-400">
                   ${isNew
                     ? '<span class="text-brand-600 dark:text-brand-400 font-semibold">Unit baharu • Klik kod/nama untuk edit</span>'
@@ -549,10 +536,18 @@
       }).join('');
     }
 
-    // Inline editor helper for badge (unit code) and title (unit name) on new unit cards
-    function enableInlineEdit(el, draft, prop, isCode) {
+    function markCardDirty(card) {
+      const btn = card.querySelector('.save-btn');
+      if (!btn) return;
+      btn.classList.remove('bg-slate-900', 'dark:bg-slate-800', 'bg-emerald-600');
+      btn.classList.add('bg-brand-600', 'ring-2', 'ring-brand-500/40');
+      btn.querySelector('span').textContent = 'Simpan Perubahan *';
+    }
+
+    // Inline editor helper for badge (unit code) and title (unit_name)
+    function enableInlineEdit(el, targetObj, prop, isCode, card) {
       if (el.querySelector('input')) return;
-      const currentVal = draft[prop] || '';
+      const currentVal = isCode ? (targetObj.unit || '') : getUnitDisplayName(targetObj);
       const input = document.createElement('input');
       input.type = 'text';
       input.value = (currentVal === 'KOD_BARU' || currentVal === 'NAMA UNIT BARU') ? '' : currentVal;
@@ -569,12 +564,14 @@
       const commit = () => {
         const cleaned = input.value.trim().toUpperCase();
         if (cleaned) {
-          draft[prop] = cleaned;
-        } else if (!draft[prop]) {
-          draft[prop] = isCode ? 'KOD_BARU' : 'NAMA UNIT BARU';
+          targetObj[prop] = cleaned;
+          if (!isCode && !targetObj._isNew) markCardDirty(card);
+        } else if (!targetObj[prop]) {
+          targetObj[prop] = isCode ? 'KOD_BARU' : 'NAMA UNIT BARU';
         }
-        el.textContent = draft[prop];
-        if (!isCode) el.title = draft[prop];
+        const finalText = isCode ? targetObj.unit : getUnitDisplayName(targetObj);
+        el.textContent = finalText;
+        if (!isCode) el.title = finalText;
       };
 
       input.addEventListener('blur', commit);
@@ -596,7 +593,6 @@
       const cardId = card.dataset.card;
       const isNew = card.dataset.isNew === 'true';
 
-      // Sync draft object state if editing a draft card
       if (isNew) {
         const draft = draftUnits.find(d => d._tempId === cardId);
         if (draft) {
@@ -611,7 +607,6 @@
         }
       }
 
-      // Immediately re-colour the changed dropdown & outer card border
       if (e.target.matches('select[data-field]')) {
         const field = e.target.dataset.field;
         const baseClasses = (field === 'drip' || field === 'bukan_ubat')
@@ -621,11 +616,7 @@
         updateCardStyle(card);
       }
 
-      // Highlight the Save button to remind staff to click Save
-      const btn = card.querySelector('.save-btn');
-      btn.classList.remove('bg-slate-900', 'dark:bg-slate-800', 'bg-emerald-600');
-      btn.classList.add('bg-brand-600', 'ring-2', 'ring-brand-500/40');
-      btn.querySelector('span').textContent = 'Simpan Perubahan *';
+      markCardDirty(card);
     });
 
     $('unitsGrid').addEventListener('click', async e => {
@@ -669,18 +660,20 @@
         return;
       }
 
-      // 3) Inline edit badge (unit code) or title (unit name) on newly created card
+      // 3) Inline edit badge (unit code on new cards) or title (unit_name on new & existing cards)
       const badgeEl = e.target.closest('[data-edit-badge]');
       if (badgeEl && isNew) {
         const draft = draftUnits.find(d => d._tempId === cardId);
-        if (draft) enableInlineEdit(badgeEl, draft, 'unit', true);
+        if (draft) enableInlineEdit(badgeEl, draft, 'unit', true, card);
         return;
       }
 
       const titleEl = e.target.closest('[data-edit-title]');
-      if (titleEl && isNew) {
-        const draft = draftUnits.find(d => d._tempId === cardId);
-        if (draft) enableInlineEdit(titleEl, draft, '_customTitle', false);
+      if (titleEl) {
+        const targetObj = isNew
+          ? draftUnits.find(d => d._tempId === cardId)
+          : units.find(u => u.unit === cardId);
+        if (targetObj) enableInlineEdit(titleEl, targetObj, 'unit_name', false, card);
         return;
       }
 
@@ -707,11 +700,12 @@
         const direct_issue = urgency === 'direct' ? 'Yes' : '';
         const nowIso = new Date().toISOString();
 
-        // Saving a newly created draft unit -> insert into DB & move into sorted list
+        // Saving a newly created draft unit -> insert unit + unit_name into Supabase
         if (isNew) {
           const draft = draftUnits.find(d => d._tempId === cardId);
           const newCode = (draft?.unit || '').trim().toUpperCase();
-          const newTitle = (draft?._customTitle || '').trim().toUpperCase();
+          const rawTitle = (draft?.unit_name || '').trim().toUpperCase();
+          const resolvedUnitName = (rawTitle && rawTitle !== 'NAMA UNIT BARU') ? rawTitle : newCode;
 
           if (!newCode || newCode === 'KOD_BARU') {
             showToast('Sila klik pada kod unit untuk masukkan kod unit terlebih dahulu.', true);
@@ -730,6 +724,7 @@
 
           const payload = {
             unit: newCode,
+            unit_name: resolvedUnitName,
             drip,
             bukan_ubat,
             jumlah_troli,
@@ -752,11 +747,6 @@
             return;
           }
 
-          if (newTitle && newTitle !== 'NAMA UNIT BARU') {
-            saveCustomUnitName(newCode, newTitle);
-          }
-
-          // Remove from pinned drafts & add to main units so it follows app alphabetical sorting
           draftUnits = draftUnits.filter(d => d._tempId !== cardId);
           units.push(inserted && inserted[0] ? inserted[0] : payload);
           updateCounts();
@@ -765,14 +755,18 @@
           return;
         }
 
-        // Saving an existing unit
+        // Saving an existing unit -> update status + unit_name in Supabase
         const unitCode = saveBtn.dataset.save;
+        const existingUnit = units.find(u => u.unit === unitCode);
+        const resolvedUnitName = getUnitDisplayName(existingUnit || { unit: unitCode });
+
         saveBtn.disabled = true;
         saveBtn.querySelector('span').textContent = 'Menyimpan...';
 
         const { error } = await db
           .from('unit_status')
           .update({
+            unit_name: resolvedUnitName,
             drip,
             bukan_ubat,
             jumlah_troli,
@@ -793,6 +787,7 @@
           if (idx !== -1) {
             units[idx] = {
               ...units[idx],
+              unit_name: resolvedUnitName,
               drip,
               bukan_ubat,
               jumlah_troli,
