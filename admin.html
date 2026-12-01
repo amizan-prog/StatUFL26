@@ -90,6 +90,11 @@
             class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">
             <i class="fa-solid fa-tv mr-1.5 text-brand-600"></i><span class="hidden sm:inline">Buka Paparan</span>
           </a>
+          <button type="button" onclick="openReportModal()"
+            class="px-3 py-2 rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300 hover:opacity-90 text-xs font-semibold"
+            title="Lihat log aktiviti harian dan eksport laporan ke CSV atau Google Sheet">
+            <i class="fa-solid fa-file-excel mr-1.5"></i><span class="hidden sm:inline">Laporan &amp; Eksport</span>
+          </button>
           <button type="button" onclick="resetDailyStatuses()"
             class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 hover:opacity-90 text-xs font-semibold"
             title="Set semula semua status untuk syif pagi">
@@ -136,6 +141,116 @@
       <!-- Units Grid -->
       <div id="unitsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
     </main>
+  </div>
+
+  <!-- LAPORAN & EKSPORT MODAL -->
+  <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center">
+            <i class="fa-solid fa-clipboard-list"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold">Laporan &amp; Log Aktiviti Harian</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Rekod setiap perubahan status, unit &amp; notifikasi Allstat</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeReportModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modal Controls & Summary KPIs -->
+      <div class="p-5 space-y-4 overflow-y-auto flex-1">
+        <!-- Date Selector + Google Sheet Webhook Config -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="md:col-span-4">
+            <label for="reportDate" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tarikh Laporan</label>
+            <div class="flex items-center gap-1.5">
+              <input id="reportDate" type="date" onchange="loadDailyLogs()"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-600">
+              <button type="button" onclick="loadDailyLogs()" title="Muat semula log"
+                class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-brand-600 text-xs">
+                <i class="fa-solid fa-rotate-right"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="md:col-span-8">
+            <label for="gsheetWebhookUrl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+              URL Google Apps Script Web App <span class="font-normal normal-case text-slate-400">(disimpan dalam pelayar)</span>
+            </label>
+            <input id="gsheetWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+              oninput="localStorage.setItem('statufl_gsheet_webhook', this.value.trim())"
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:ring-2 focus:ring-brand-600">
+          </div>
+        </div>
+
+        <!-- Daily Summary Counters -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Jumlah Tindakan</div>
+            <div id="logStatTotal" class="text-xl font-extrabold mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Kemas Kini Status</div>
+            <div id="logStatUpdates" class="text-xl font-extrabold text-brand-600 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Inden Sedia Diambil</div>
+            <div id="logStatReady" class="text-xl font-extrabold text-emerald-600 mt-0.5">0</div>
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Siaran Allstat</div>
+            <div id="logStatAllstat" class="text-xl font-extrabold text-amber-600 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Activity Logs Table -->
+        <div class="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+          <div class="overflow-x-auto max-h-72">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead class="bg-slate-100 dark:bg-slate-800 sticky top-0 text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <tr>
+                  <th class="py-2.5 px-3">Masa</th>
+                  <th class="py-2.5 px-3">Tindakan</th>
+                  <th class="py-2.5 px-3">Unit</th>
+                  <th class="py-2.5 px-3">Drip</th>
+                  <th class="py-2.5 px-3">Bukan Ubat</th>
+                  <th class="py-2.5 px-3">Troli</th>
+                  <th class="py-2.5 px-3">Butiran</th>
+                  <th class="py-2.5 px-3">Staf</th>
+                </tr>
+              </thead>
+              <tbody id="logsTableBody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr>
+                  <td colspan="8" class="py-8 text-center text-slate-400">Memuatkan log aktiviti...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer: CSV & Google Sheet Export Buttons -->
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span id="logExportHint" class="text-[11px] text-slate-500 dark:text-slate-400">0 rekod sedia untuk dieksport</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="downloadLogsCsv()"
+            class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-file-csv"></i>
+            <span>Muat Turun CSV</span>
+          </button>
+          <button type="button" id="exportGsheetBtn" onclick="exportLogsToGoogleSheet()"
+            class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+            <i class="fa-solid fa-table"></i>
+            <span>Eksport ke Google Sheet</span>
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Toast Notification -->
@@ -214,6 +329,8 @@
     let deletedUnitCodes = new Set(); // Guard against stale realtime/cache re-popups
     let currentFilter = 'all';
     let searchQuery = '';
+    let currentStaffEmail = '';
+    let currentReportLogs = [];
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
@@ -238,6 +355,81 @@
       localStorage.setItem('statufl_theme', isDark ? 'dark' : 'light');
     }
 
+    // =========================================================================
+    // ACTIVITY LOGGING HELPER (public.unit_activity_logs)
+    // =========================================================================
+    async function logActivity({
+      action_type,
+      unit = '',
+      unit_name = '',
+      drip = '',
+      bukan_ubat = '',
+      jumlah_troli = null,
+      perlu_troli = '',
+      priority = '',
+      direct_issue = '',
+      details = ''
+    }) {
+      try {
+        let staff = currentStaffEmail;
+        if (!staff) {
+          const { data: { session } } = await db.auth.getSession();
+          staff = session?.user?.email || 'farmasi';
+          currentStaffEmail = staff;
+        }
+
+        const { error } = await db
+          .from('unit_activity_logs')
+          .insert([{
+            action_type,
+            unit,
+            unit_name,
+            drip,
+            bukan_ubat,
+            jumlah_troli,
+            perlu_troli,
+            priority,
+            direct_issue,
+            details,
+            staff_email: staff
+          }]);
+
+        if (error) {
+          console.warn('Log aktiviti tidak direkodkan:', error.message);
+        }
+      } catch (err) {
+        console.warn('Log aktiviti gagal:', err);
+      }
+    }
+
+    function buildChangeDetails(prev, next) {
+      if (!prev) {
+        return `Drip: ${next.drip}, Bukan Ubat: ${next.bukan_ubat}, Troli: ${next.jumlah_troli} (${next.perlu_troli})`;
+      }
+      const changes = [];
+      if ((prev.unit_name || '') !== (next.unit_name || '')) {
+        changes.push(`Nama: "${prev.unit_name || prev.unit}" → "${next.unit_name}"`);
+      }
+      if (prev.drip !== next.drip) {
+        changes.push(`Drip: ${prev.drip} → ${next.drip}`);
+      }
+      if (prev.bukan_ubat !== next.bukan_ubat) {
+        changes.push(`Bukan Ubat: ${prev.bukan_ubat} → ${next.bukan_ubat}`);
+      }
+      if (Number(prev.jumlah_troli || 0) !== Number(next.jumlah_troli || 0)) {
+        changes.push(`Troli: ${Number(prev.jumlah_troli || 0)} → ${Number(next.jumlah_troli || 0)}`);
+      }
+      if (String(prev.perlu_troli || 'No') !== String(next.perlu_troli || 'No')) {
+        changes.push(`Perlu Troli: ${prev.perlu_troli || 'No'} → ${next.perlu_troli}`);
+      }
+      if ((prev.priority || '') !== (next.priority || '') || (prev.direct_issue || '') !== (next.direct_issue || '')) {
+        const oldUrg = prev.priority === 'High' ? 'Tinggi' : (String(prev.direct_issue).toLowerCase() === 'yes' ? 'Keluaran Terus' : 'Normal');
+        const newUrg = next.priority === 'High' ? 'Tinggi' : (String(next.direct_issue).toLowerCase() === 'yes' ? 'Keluaran Terus' : 'Normal');
+        changes.push(`Keutamaan: ${oldUrg} → ${newUrg}`);
+      }
+      return changes.length ? changes.join(' | ') : 'Disimpan tanpa perubahan nilai';
+    }
+
     // AUTHENTICATION
     async function initAuth() {
       const { data: { session } } = await db.auth.getSession();
@@ -247,12 +439,14 @@
 
     function handleSession(session) {
       if (session) {
+        currentStaffEmail = session.user.email || '';
         $('loginView').classList.add('hidden');
         $('adminView').classList.remove('hidden');
-        $('userEmail').textContent = session.user.email;
+        $('userEmail').textContent = currentStaffEmail;
         fetchUnits();
         subscribeRealtime();
       } else {
+        currentStaffEmail = '';
         $('adminView').classList.add('hidden');
         $('loginView').classList.remove('hidden');
       }
@@ -302,7 +496,7 @@
           setTimeout(() => fetchUnits(retryCount + 1), 1500);
           return;
         }
-        showToast('Gagal menyambung ke pelayan. Semak sambungan internet atau status semasa projek.', true);
+        showToast('Gagal menyambung ke pelayan Supabase. Semak sambungan internet atau status projek Supabase.', true);
       }
     }
 
@@ -436,12 +630,10 @@
     function renderUnits() {
       const q = searchQuery.toLowerCase().trim();
 
-      // Sort saved units alphabetically by unit code
       const sortedSaved = [...units].sort((a, b) =>
         String(a.unit || '').localeCompare(String(b.unit || ''), 'ms', { numeric: true })
       );
 
-      // When filter is 'all', show ALL saved units (unless user explicitly typed in the search box)
       const filteredSaved = sortedSaved.filter(u => {
         const name = getUnitDisplayName(u).toLowerCase();
         const matchesQuery = !q || u.unit.toLowerCase().includes(q) || name.includes(q);
@@ -454,7 +646,6 @@
         return true;
       });
 
-      // Newly created draft units ALWAYS display first until "Simpan Perubahan" is clicked
       const displayList = [...draftUnits, ...filteredSaved];
 
       $('unitsGrid').innerHTML = displayList.map(u => {
@@ -474,11 +665,9 @@
           <!-- Card Header -->
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <!-- Unit Code Badge (clickable to edit on new cards) -->
               <span ${isNew ? 'data-edit-badge title="Klik untuk edit kod unit"' : ''}
                 class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white font-mono font-bold text-sm shrink-0 ${isNew ? 'cursor-pointer ring-2 ring-brand-500/60 hover:bg-brand-700' : ''}">${esc(u.unit)}</span>
               <div class="min-w-0 flex-1">
-                <!-- Unit Name Title (clickable to edit on new & existing cards) -->
                 <h2 data-edit-title title="${isNew ? 'Klik untuk edit nama unit' : `${esc(unitTitle)} (Klik untuk edit nama)`}"
                   class="text-xs font-bold text-slate-700 dark:text-slate-200 truncate cursor-pointer ${isNew ? 'underline decoration-dashed decoration-brand-500 underline-offset-4 hover:text-brand-600' : 'hover:text-brand-600'}">${esc(unitTitle)}</h2>
                 <span class="text-[10px] text-slate-400">
@@ -657,7 +846,7 @@
         return;
       }
 
-      // 2) "x" button: Remove unit card permanently from Supabase
+      // 2) "x" button: Remove unit card permanently from Supabase + log deletion
       if (e.target.closest('[data-remove-card]')) {
         if (isNew) {
           draftUnits = draftUnits.filter(d => d._tempId !== cardId);
@@ -670,6 +859,7 @@
         if (!confirm(`Adakah anda pasti mahu membuang unit "${cardId}" secara kekal?`)) return;
 
         const targetCodeUpper = String(cardId || '').trim().toUpperCase();
+        const existingSnap = units.find(u => String(u.unit || '').trim().toUpperCase() === targetCodeUpper);
         deletedUnitCodes.add(targetCodeUpper);
 
         const { data: deletedRows, error } = await db
@@ -689,6 +879,19 @@
           updateCounts();
           renderUnits();
           showToast(`Unit ${cardId} telah dibuang secara kekal.`);
+
+          await logActivity({
+            action_type: 'DELETE_UNIT',
+            unit: targetCodeUpper,
+            unit_name: getUnitDisplayName(existingSnap || { unit: targetCodeUpper }),
+            drip: existingSnap?.drip || '',
+            bukan_ubat: existingSnap?.bukan_ubat || '',
+            jumlah_troli: Number(existingSnap?.jumlah_troli) || 0,
+            perlu_troli: existingSnap?.perlu_troli || 'No',
+            priority: existingSnap?.priority || '',
+            direct_issue: existingSnap?.direct_issue || '',
+            details: `Unit ${targetCodeUpper} dipadam daripada sistem`
+          });
         }
         return;
       }
@@ -733,7 +936,7 @@
         const direct_issue = urgency === 'direct' ? 'Yes' : '';
         const nowIso = new Date().toISOString();
 
-        // Saving a newly created draft unit -> insert unit + unit_name into Supabase
+        // Saving a newly created draft unit -> insert into Supabase + log CREATE_UNIT
         if (isNew) {
           const draft = draftUnits.find(d => d._tempId === cardId);
           const newCode = (draft?.unit || '').trim().toUpperCase();
@@ -787,29 +990,38 @@
           updateCounts();
           renderUnits();
           showToast(`Unit baharu ${newCode} berjaya disimpan!`);
+
+          await logActivity({
+            action_type: 'CREATE_UNIT',
+            ...payload,
+            details: `Unit baharu dicipta (${buildChangeDetails(null, payload)})`
+          });
           return;
         }
 
-        // Saving an existing unit -> update status + unit_name in Supabase
+        // Saving an existing unit -> update in Supabase + log UPDATE_STATUS
         const unitCode = saveBtn.dataset.save;
         const existingUnit = units.find(u => u.unit === unitCode);
+        const prevSnapshot = existingUnit ? { ...existingUnit, unit_name: getUnitDisplayName(existingUnit) } : null;
         const resolvedUnitName = getUnitDisplayName(existingUnit || { unit: unitCode });
 
         saveBtn.disabled = true;
         saveBtn.querySelector('span').textContent = 'Menyimpan...';
 
+        const updatedFields = {
+          unit_name: resolvedUnitName,
+          drip,
+          bukan_ubat,
+          jumlah_troli,
+          perlu_troli,
+          priority,
+          direct_issue,
+          updated_at: nowIso
+        };
+
         const { error } = await db
           .from('unit_status')
-          .update({
-            unit_name: resolvedUnitName,
-            drip,
-            bukan_ubat,
-            jumlah_troli,
-            perlu_troli,
-            priority,
-            direct_issue,
-            updated_at: nowIso
-          })
+          .update(updatedFields)
           .eq('unit', unitCode);
 
         saveBtn.disabled = false;
@@ -820,29 +1032,27 @@
         } else {
           const idx = units.findIndex(u => u.unit === unitCode);
           if (idx !== -1) {
-            units[idx] = {
-              ...units[idx],
-              unit_name: resolvedUnitName,
-              drip,
-              bukan_ubat,
-              jumlah_troli,
-              perlu_troli,
-              priority,
-              direct_issue,
-              updated_at: nowIso
-            };
+            units[idx] = { ...units[idx], ...updatedFields };
           }
           updateCounts();
           renderUnits();
           showToast(`${unitCode} berjaya dikemas kini!`);
+
+          await logActivity({
+            action_type: 'UPDATE_STATUS',
+            unit: unitCode,
+            ...updatedFields,
+            details: buildChangeDetails(prevSnapshot, updatedFields)
+          });
         }
       }
     });
 
-    // DAILY SHIFT RESET
+    // DAILY SHIFT RESET + log RESET_DAILY
     async function resetDailyStatuses() {
       if (!confirm('Set semula semua status unit kepada "Belum Diterima" dan troli kepada 0 untuk hari baru?')) return;
 
+      const totalUnits = units.length;
       const updates = units.map(u => {
         const nextDrip = u.drip === 'Tidak Aktif' ? 'Tidak Aktif' : 'Belum Diterima';
         return db
@@ -861,11 +1071,23 @@
 
       await Promise.all(updates);
       showToast('Semua unit telah ditetapkan semula.');
+
+      await logActivity({
+        action_type: 'RESET_DAILY',
+        unit: 'SEMUA',
+        unit_name: `${totalUnits} UNIT`,
+        drip: 'Belum Diterima',
+        bukan_ubat: 'Belum Diterima',
+        jumlah_troli: 0,
+        perlu_troli: 'No',
+        details: `Reset harian syif pagi dilaksanakan untuk ${totalUnits} unit`
+      });
+
       fetchUnits();
     }
 
     // =========================================================================
-    // ALLSTAT BROADCAST (NATIVE SMARTPHONE FORMATTING)
+    // ALLSTAT BROADCAST + log ALLSTAT_BROADCAST
     // =========================================================================
     function buildAllstatMessage() {
       const dripReady = units
@@ -909,12 +1131,12 @@
         `🔗 https://go.gov.my/statufl`
       ].join('\n');
 
-      return { title, body };
+      return { title, body, dripReady, bukanUbatReady, trolleyReady, hantarTroli };
     }
 
     async function sendAllstatBroadcast() {
       const btn = $('allstatBtn');
-      const { title, body } = buildAllstatMessage();
+      const { title, body, dripReady, bukanUbatReady, trolleyReady, hantarTroli } = buildAllstatMessage();
 
       if (!confirm(`Hantar notifikasi Allstat ini kepada semua pengguna?\n\n${body}`)) {
         return;
@@ -924,12 +1146,13 @@
       btn.querySelector('span').textContent = 'Menghantar...';
 
       const { data: { session } } = await db.auth.getSession();
+      const sender = session?.user?.email || 'farmasi';
       const { error } = await db
         .from('allstat_broadcasts')
         .insert([{
           title,
           body,
-          created_by: session?.user?.email || 'farmasi'
+          created_by: sender
         }]);
 
       btn.disabled = false;
@@ -939,6 +1162,218 @@
         showToast('Gagal hantar Allstat: ' + error.message, true);
       } else {
         showToast('Notifikasi Allstat berjaya dihantar ke semua peranti!');
+
+        await logActivity({
+          action_type: 'ALLSTAT_BROADCAST',
+          unit: 'ALLSTAT',
+          unit_name: 'SIARAN NOTIFIKASI',
+          details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}]`
+        });
+      }
+    }
+
+    // =========================================================================
+    // LAPORAN & EKSPORT MODAL (CSV + GOOGLE SHEET EXPORT)
+    // =========================================================================
+    function getTodayLocalIsoDate() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function openReportModal() {
+      const modal = $('reportModal');
+      if (!$('reportDate').value) {
+        $('reportDate').value = getTodayLocalIsoDate();
+      }
+      const savedWebhook = localStorage.getItem('statufl_gsheet_webhook') || '';
+      $('gsheetWebhookUrl').value = savedWebhook;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      loadDailyLogs();
+    }
+
+    function closeReportModal() {
+      const modal = $('reportModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function formatActionBadge(type) {
+      const map = {
+        UPDATE_STATUS: { label: 'Kemas Kini', cls: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' },
+        CREATE_UNIT: { label: 'Unit Baharu', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' },
+        DELETE_UNIT: { label: 'Padam Unit', cls: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' },
+        RESET_DAILY: { label: 'Reset Harian', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
+        ALLSTAT_BROADCAST: { label: 'Allstat', cls: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' }
+      };
+      const item = map[type] || { label: type || '-', cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' };
+      return `<span class="px-2 py-0.5 rounded font-bold text-[10px] whitespace-nowrap ${item.cls}">${esc(item.label)}</span>`;
+    }
+
+    async function loadDailyLogs() {
+      const dateStr = $('reportDate').value || getTodayLocalIsoDate();
+      const tbody = $('logsTableBody');
+      tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>Memuatkan log...</td></tr>';
+
+      // Build local day start/end range in ISO format
+      const startLocal = new Date(`${dateStr}T00:00:00`);
+      const endLocal = new Date(`${dateStr}T23:59:59.999`);
+
+      const { data, error } = await db
+        .from('unit_activity_logs')
+        .select('*')
+        .gte('created_at', startLocal.toISOString())
+        .lte('created_at', endLocal.toISOString())
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        currentReportLogs = [];
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-4 text-center text-red-500 font-semibold">Ralat memuat log: ${esc(error.message)}<br><span class="text-[11px] font-normal text-slate-400">Pastikan jadual Supabase "unit_activity_logs" telah dicipta.</span></td></tr>`;
+        updateReportStats();
+        return;
+      }
+
+      currentReportLogs = data || [];
+      updateReportStats();
+
+      if (!currentReportLogs.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">Tiada rekod aktiviti pada tarikh ini.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = currentReportLogs.map(row => {
+        const timeStr = row.created_at
+          ? new Date(row.created_at).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : '-';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2 px-3 font-mono whitespace-nowrap text-slate-500">${esc(timeStr)}</td>
+            <td class="py-2 px-3">${formatActionBadge(row.action_type)}</td>
+            <td class="py-2 px-3 font-mono font-bold whitespace-nowrap">${esc(row.unit || '-')}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${esc(row.drip || '-')}</td>
+            <td class="py-2 px-3 whitespace-nowrap">${esc(row.bukan_ubat || '-')}</td>
+            <td class="py-2 px-3 font-bold whitespace-nowrap">${row.jumlah_troli ?? '-'}</td>
+            <td class="py-2 px-3 max-w-xs truncate" title="${esc(row.details || '')}">${esc(row.details || '-')}</td>
+            <td class="py-2 px-3 text-slate-500 whitespace-nowrap">${esc(row.staff_email || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateReportStats() {
+      $('logStatTotal').textContent = currentReportLogs.length;
+      $('logStatUpdates').textContent = currentReportLogs.filter(l => l.action_type === 'UPDATE_STATUS').length;
+      $('logStatReady').textContent = currentReportLogs.filter(l =>
+        l.drip === 'Inden Sedia Diambil' || l.bukan_ubat === 'Inden Sedia Diambil'
+      ).length;
+      $('logStatAllstat').textContent = currentReportLogs.filter(l => l.action_type === 'ALLSTAT_BROADCAST').length;
+      $('logExportHint').textContent = `${currentReportLogs.length} rekod sedia untuk dieksport`;
+    }
+
+    function downloadLogsCsv() {
+      if (!currentReportLogs.length) {
+        showToast('Tiada log untuk dimuat turun pada tarikh ini.', true);
+        return;
+      }
+
+      const dateStr = $('reportDate').value || getTodayLocalIsoDate();
+      const headers = [
+        'Tarikh & Masa', 'Tindakan', 'Kod Unit', 'Nama Unit',
+        'Inden Drip', 'Bukan Ubat', 'Kuantiti Troli', 'Perlu Troli',
+        'Keutamaan', 'Keluaran Terus', 'Butiran', 'Staf'
+      ];
+
+      const csvEscape = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+      // Chronological order (oldest -> newest) for report readability
+      const chronological = [...currentReportLogs].reverse();
+      const rows = chronological.map(l => [
+        l.created_at ? new Date(l.created_at).toLocaleString('ms-MY') : '',
+        l.action_type || '',
+        l.unit || '',
+        l.unit_name || '',
+        l.drip || '',
+        l.bukan_ubat || '',
+        l.jumlah_troli ?? '',
+        l.perlu_troli || '',
+        l.priority || 'Normal',
+        l.direct_issue || 'No',
+        l.details || '',
+        l.staff_email || ''
+      ]);
+
+      const csvContent = '﻿' + [headers, ...rows]
+        .map(r => r.map(csvEscape).join(','))
+        .join('
+');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STATUFL_Laporan_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showToast(`Fail STATUFL_Laporan_${dateStr}.csv berjaya dimuat turun!`);
+    }
+
+    async function exportLogsToGoogleSheet() {
+      const webhookUrl = ($('gsheetWebhookUrl').value || '').trim();
+      if (!webhookUrl) {
+        showToast('Sila tampal URL Google Apps Script Web App terlebih dahulu.', true);
+        $('gsheetWebhookUrl').focus();
+        return;
+      }
+
+      if (!currentReportLogs.length) {
+        showToast('Tiada log untuk dieksport pada tarikh ini.', true);
+        return;
+      }
+
+      const btn = $('exportGsheetBtn');
+      const dateStr = $('reportDate').value || getTodayLocalIsoDate();
+      const chronological = [...currentReportLogs].reverse().map(l => ({
+        ...l,
+        created_at: l.created_at ? new Date(l.created_at).toLocaleString('ms-MY') : ''
+      }));
+
+      btn.disabled = true;
+      btn.querySelector('span').textContent = 'Mengeksport...';
+
+      try {
+        // Use text/plain to avoid CORS preflight failures on Google Apps Script Web Apps
+        const res = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            report_date: dateStr,
+            exported_by: currentStaffEmail || 'farmasi',
+            logs: chronological
+          })
+        });
+
+        const text = await res.text();
+        let parsed = null;
+        try { parsed = JSON.parse(text); } catch (_) {}
+
+        if (!res.ok || (parsed && parsed.status === 'error')) {
+          throw new Error(parsed?.message || `HTTP ${res.status}`);
+        }
+
+        const count = parsed?.exported ?? chronological.length;
+        showToast(`${count} rekod berjaya dieksport ke Google Sheet!`);
+      } catch (err) {
+        showToast('Gagal eksport ke Google Sheet: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.querySelector('span').textContent = 'Eksport ke Google Sheet';
       }
     }
 
@@ -952,7 +1387,6 @@
       const btn = e.target.closest('.filter-btn');
       if (!btn) return;
       currentFilter = btn.dataset.filter;
-      // Clicking "Semua" resets any lingering search filter so ALL unit cards are displayed
       if (currentFilter === 'all' && searchQuery) {
         searchQuery = '';
         $('searchInput').value = '';
