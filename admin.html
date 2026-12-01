@@ -32,46 +32,8 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
 
-  <!-- LOGIN SCREEN -->
-  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 sm:p-8 space-y-5">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-lg">
-          <i class="fa-solid fa-pills text-xl"></i>
-        </div>
-        <div>
-          <h1 class="text-xl font-bold">STATUFL Farmasi</h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Log masuk staf untuk kemas kini status inden</p>
-        </div>
-      </div>
-
-      <form id="loginForm" class="space-y-4">
-        <div>
-          <label for="email" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Emel Staf</label>
-          <input id="email" type="email" required placeholder="farmasi@ikn.gov.my"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-600">
-        </div>
-        <div>
-          <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Kata Laluan</label>
-          <input id="password" type="password" required placeholder="••••••••"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-600">
-        </div>
-        <p id="loginError" class="hidden text-xs font-semibold text-red-600 dark:text-red-400"></p>
-        <button type="submit" id="loginBtn"
-          class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm shadow-md transition">
-          Log Masuk
-        </button>
-      </form>
-
-      <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
-        <a href="./index.html" class="hover:text-brand-600 font-medium"><i class="fa-solid fa-arrow-left mr-1"></i>Paparan Utama</a>
-        <span>Farmasi IKN 2026</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ADMIN DASHBOARD -->
-  <div id="adminView" class="hidden pb-16">
+  <!-- ADMIN DASHBOARD (DIRECT ACCESS - NO SUPABASE AUTH) -->
+  <div id="adminView" class="pb-16">
     <!-- Top Bar -->
     <nav class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -81,11 +43,20 @@
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-extrabold leading-tight">Panel Kemas Kini Inden</h1>
-            <p id="userEmail" class="text-[11px] text-slate-500 dark:text-slate-400">Disambung</p>
+            <p id="userEmail" class="text-[11px] text-slate-500 dark:text-slate-400">Mod Terus (Tanpa Log Masuk)</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2">
+          <!-- Optional Staff Identifier for Logs -->
+          <div class="hidden md:flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+            <i class="fa-solid fa-user-nurse text-[11px] text-brand-600"></i>
+            <input id="staffNameInput" type="text" placeholder="Nama Staf (Log)"
+              oninput="updateStaffIdentifier(this.value)"
+              class="bg-transparent text-xs font-semibold w-28 outline-none text-slate-700 dark:text-slate-200 placeholder:text-slate-400"
+              title="Nama/ID staf yang direkodkan dalam log aktiviti">
+          </div>
+
           <a href="./index.html" target="_blank"
             class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">
             <i class="fa-solid fa-tv mr-1.5 text-brand-600"></i><span class="hidden sm:inline">Buka Paparan</span>
@@ -103,10 +74,6 @@
           <button type="button" onclick="toggleTheme()"
             class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs" aria-label="Toggle dark mode">
             <i class="fa-solid fa-circle-half-stroke"></i>
-          </button>
-          <button type="button" onclick="logout()"
-            class="px-3 py-2 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 hover:opacity-90 text-xs font-semibold">
-            <i class="fa-solid fa-right-from-bracket mr-1"></i><span class="hidden sm:inline">Keluar</span>
           </button>
         </div>
       </div>
@@ -329,11 +296,17 @@
     let deletedUnitCodes = new Set(); // Guard against stale realtime/cache re-popups
     let currentFilter = 'all';
     let searchQuery = '';
-    let currentStaffEmail = '';
+    let currentStaffEmail = localStorage.getItem('statufl_staff_name') || 'farmasi@ikn.gov.my';
     let currentReportLogs = [];
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+
+    function updateStaffIdentifier(val) {
+      const cleaned = String(val || '').trim();
+      currentStaffEmail = cleaned || 'farmasi@ikn.gov.my';
+      localStorage.setItem('statufl_staff_name', cleaned);
+    }
 
     function showToast(msg, isError = false) {
       const toast = $('toast');
@@ -371,13 +344,7 @@
       details = ''
     }) {
       try {
-        let staff = currentStaffEmail;
-        if (!staff) {
-          const { data: { session } } = await db.auth.getSession();
-          staff = session?.user?.email || 'farmasi';
-          currentStaffEmail = staff;
-        }
-
+        const staff = currentStaffEmail || 'farmasi@ikn.gov.my';
         const { error } = await db
           .from('unit_activity_logs')
           .insert([{
@@ -430,50 +397,16 @@
       return changes.length ? changes.join(' | ') : 'Disimpan tanpa perubahan nilai';
     }
 
-    // AUTHENTICATION
-    async function initAuth() {
-      const { data: { session } } = await db.auth.getSession();
-      handleSession(session);
-      db.auth.onAuthStateChange((_event, session) => handleSession(session));
-    }
-
-    function handleSession(session) {
-      if (session) {
-        currentStaffEmail = session.user.email || '';
-        $('loginView').classList.add('hidden');
-        $('adminView').classList.remove('hidden');
-        $('userEmail').textContent = currentStaffEmail;
-        fetchUnits();
-        subscribeRealtime();
-      } else {
-        currentStaffEmail = '';
-        $('adminView').classList.add('hidden');
-        $('loginView').classList.remove('hidden');
+    // =========================================================================
+    // DIRECT INITIALIZATION (NO SUPABASE AUTH)
+    // =========================================================================
+    function initAdmin() {
+      const savedStaff = localStorage.getItem('statufl_staff_name') || '';
+      if ($('staffNameInput') && savedStaff) {
+        $('staffNameInput').value = savedStaff;
       }
-    }
-
-    $('loginForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      $('loginError').classList.add('hidden');
-      $('loginBtn').disabled = true;
-      $('loginBtn').textContent = 'Sedang log masuk...';
-
-      const { error } = await db.auth.signInWithPassword({
-        email: $('email').value.trim(),
-        password: $('password').value
-      });
-
-      $('loginBtn').disabled = false;
-      $('loginBtn').textContent = 'Log Masuk';
-
-      if (error) {
-        $('loginError').textContent = 'Log masuk gagal: ' + error.message;
-        $('loginError').classList.remove('hidden');
-      }
-    });
-
-    async function logout() {
-      await db.auth.signOut();
+      fetchUnits();
+      subscribeRealtime();
     }
 
     // DATA FETCHING & REALTIME (with auto-retry & clear error diagnostics)
@@ -496,7 +429,7 @@
           setTimeout(() => fetchUnits(retryCount + 1), 1500);
           return;
         }
-        showToast('Gagal menyambung ke pelayan Supabase. Semak sambungan internet atau status projek Supabase.', true);
+        showToast('Gagal menyambung ke pelayan Supabase. Semak sambungan internet atau polisi RLS anon.', true);
       }
     }
 
@@ -873,7 +806,7 @@
           showToast(`Gagal membuang ${cardId}: ${error.message}`, true);
         } else if (!deletedRows || deletedRows.length === 0) {
           deletedUnitCodes.delete(targetCodeUpper);
-          showToast(`Gagal membuang ${cardId}: Sila semak polisi DELETE pada jadual Supabase unit_status.`, true);
+          showToast(`Gagal membuang ${cardId}: Sila semak polisi RLS DELETE (anon) pada jadual unit_status.`, true);
         } else {
           units = units.filter(u => String(u.unit || '').trim().toUpperCase() !== targetCodeUpper);
           updateCounts();
@@ -1145,8 +1078,7 @@
       btn.disabled = true;
       btn.querySelector('span').textContent = 'Menghantar...';
 
-      const { data: { session } } = await db.auth.getSession();
-      const sender = session?.user?.email || 'farmasi';
+      const sender = currentStaffEmail || 'farmasi@ikn.gov.my';
       const { error } = await db
         .from('allstat_broadcasts')
         .insert([{
@@ -1219,7 +1151,6 @@
       const tbody = $('logsTableBody');
       tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>Memuatkan log...</td></tr>';
 
-      // Build local day start/end range in ISO format
       const startLocal = new Date(`${dateStr}T00:00:00`);
       const endLocal = new Date(`${dateStr}T23:59:59.999`);
 
@@ -1232,7 +1163,7 @@
 
       if (error) {
         currentReportLogs = [];
-        tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-4 text-center text-red-500 font-semibold">Ralat memuat log: ${esc(error.message)}<br><span class="text-[11px] font-normal text-slate-400">Pastikan jadual Supabase "unit_activity_logs" telah dicipta.</span></td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-4 text-center text-red-500 font-semibold">Ralat memuat log: ${esc(error.message)}<br><span class="text-[11px] font-normal text-slate-400">Pastikan jadual Supabase "unit_activity_logs" mempunyai polisi SELECT untuk role anon.</span></td></tr>`;
         updateReportStats();
         return;
       }
@@ -1289,7 +1220,6 @@
 
       const csvEscape = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
 
-      // Chronological order (oldest -> newest) for report readability
       const chronological = [...currentReportLogs].reverse();
       const rows = chronological.map(l => [
         l.created_at ? new Date(l.created_at).toLocaleString('ms-MY') : '',
@@ -1306,10 +1236,9 @@
         l.staff_email || ''
       ]);
 
-      const csvContent = '﻿' + [headers, ...rows]
+      const csvContent = '\uFEFF' + [headers, ...rows]
         .map(r => r.map(csvEscape).join(','))
-        .join('
-');
+        .join('\r\n');
 
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -1348,13 +1277,12 @@
       btn.querySelector('span').textContent = 'Mengeksport...';
 
       try {
-        // Use text/plain to avoid CORS preflight failures on Google Apps Script Web Apps
         const res = await fetch(webhookUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             report_date: dateStr,
-            exported_by: currentStaffEmail || 'farmasi',
+            exported_by: currentStaffEmail || 'farmasi@ikn.gov.my',
             logs: chronological
           })
         });
@@ -1400,7 +1328,7 @@
       renderUnits();
     });
 
-    initAuth();
+    initAdmin();
   </script>
 </body>
 </html>
