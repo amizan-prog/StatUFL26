@@ -1,15 +1,20 @@
 {
-  "name": "STATUFL • Farmasi IKN",
+  "id": "./",
+  "name": "STATUFL • Papan Pemuka Unit",
   "short_name": "STATUFL",
+  "description": "Papan pemuka pemantauan status unit hospital masa nyata",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "window-controls-overlay"],
+  "orientation": "any",
   "background_color": "#0f172a",
-  "theme_color": "#7c3aed",
+  "theme_color": "#0f172a",
+  "categories": ["medical", "health", "productivity"],
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%237c3aed'/%3E%3Crect x='136' y='260' width='56' height='132' rx='16' fill='%23ffffff'/%3E%3Crect x='228' y='180' width='56' height='212' rx='16' fill='%23ffffff'/%3E%3Crect x='320' y='120' width='56' height='272' rx='16' fill='%23ffffff'/%3E%3C/svg%3E",
-      "sizes": "any",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%237c3aed'/%3E%3Crect x='136' y='260' width='56' height='132' rx='16' fill='%23ffffff'/%3E%3Crect x='228' y='180' width='56' height='212' rx='16' fill='%23ffffff'/%3E%3Crect x='320' y='120' width='56' height='272' rx='16' fill='%23ffffff'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
