@@ -1,88 +1,88 @@
+const CACHE_NAME = 'statufl-pwa-v1';
+const APP_SHELL = ['./', './index.html', './manifest.json'];
+
 self.addEventListener('install', event => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL).catch(() => {}))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
-// Wake up in background when Google/Apple Push Server delivers a status change or Allstat broadcast
-self.addEventListener('push', event => {
-  let data = {
-    title: '📢 STATUFL • Kemas Kini Status',
-    body: 'Terdapat kemas kini status inden baharu.',
-    tag: 'statufl-update',
-    url: './index.html'
-  };
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
 
-  if (event.data) {
-    try {
-      data = { ...data, ...event.data.json() };
-    } catch {
-      data.body = event.data.text();
-    }
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
+        .then(res => {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
+          return res;
+        })
+        .catch(() => caches.match(req).then(cached => cached || caches.match('./index.html')))
+    );
+    return;
   }
 
-  // 1. Display OS lock-screen / status-bar notification with system chime & vibration
-  const showSystemNotification = self.registration.showNotification(data.title, {
-    body: data.body,
-    tag: data.tag,
-    renotify: true,
-    requireInteraction: true,
-    silent: false,
-    vibrate: [200, 100, 200, 100, 400],
-    data: { url: data.url }
-  });
-
-  // 2. Wake any minimized/background STATUFL tabs to trigger in-app chime, toast & data sync
-  const notifyOpenTabs = self.clients
-    .matchAll({ type: 'window', includeUncontrolled: true })
-    .then(windowClients => {
-      windowClients.forEach(client => {
-        client.postMessage({
-          type: 'STATUFL_PUSH_RECEIVED',
-          payload: data
-        });
-      });
-    });
-
-  event.waitUntil(Promise.all([showSystemNotification, notifyOpenTabs]));
+  event.respondWith(
+    caches.match(req).then(cached => cached || fetch(req))
+  );
 });
 
-// Open or focus STATUFL when user taps the lock-screen / status-bar notification
+self.addEventListener('push', event => {
+  let payload = { title: 'STATUFL', body: 'Kemas kini status unit baharu.' };
+  try {
+    if (event.data) payload = { ...payload, ...event.data.json() };
+  } catch (e) {
+    if (event.data) payload.body = event.data.text();
+  }
+
+  event.waitUntil((async () => {
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clientsList) {
+      client.postMessage({ type: 'STATUFL_PUSH_RECEIVED', payload });
+    }
+    await self.registration.showNotification(payload.title, {
+      body: payload.body,
+      tag: payload.tag || 'statufl-push-' + Date.now(),
+      silent: false,
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [200, 100, 200, 100, 400]
+    });
+  })());
+});
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const targetUrl = event.notification.data?.url || './index.html';
-
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
-      for (const client of windowClients) {
-        if ((client.url.startsWith(self.registration.scope) || client.url.includes('StatUFL')) && 'focus' in client) {
-          return client.focus();
-        }
-      }
-      if (self.clients.openWindow) {
-        return self.clients.openWindow(targetUrl);
-      }
-    })
-  );
+  event.waitUntil((async () => {
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clientsList) {
+      if ('focus' in client) return client.focus();
+    }
+    if (self.clients.openWindow) return self.clients.openWindow('./index.html');
+  })());
 });
 
-// Auto-renew push subscription if the browser rotates keys overnight while sleeping
 self.addEventListener('pushsubscriptionchange', event => {
-  event.waitUntil(
-    self.registration.pushManager
-      .subscribe(event.oldSubscription?.options || { userVisibleOnly: true })
-      .then(newSubscription =>
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
-          windowClients.forEach(client => {
-            client.postMessage({
-              type: 'STATUFL_PUSH_RESUBSCRIBED',
-              subscription: newSubscription.toJSON()
-            });
-          });
-        })
-      )
-      .catch(() => {})
-  );
+  event.waitUntil((async () => {
+    const sub = await self.registration.pushManager.subscribe(event.oldSubscription.options).catch(() => null);
+    if (!sub) return;
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clientsList) {
+      client.postMessage({ type: 'STATUFL_PUSH_RESUBSCRIBED', subscription: sub.toJSON() });
+    }
+  })());
 });
