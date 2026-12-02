@@ -1,0 +1,29 @@
+{
+  "id": "./admin.html?pwa=admin",
+  "name": "STATUFL Admin • Panel Kemas Kini Farmasi",
+  "short_name": "STATUFL Admin",
+  "description": "Panel kemas kini inden & pengurusan status masa nyata Farmasi IKN",
+  "start_url": "./admin.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "window-controls-overlay"
+  ],
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": [
+    "medical",
+    "health",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%236d28d9'/%3E%3Crect x='220' y='112' width='72' height='288' rx='20' fill='%23ffffff'/%3E%3Crect x='112' y='220' width='288' height='72' rx='20' fill='%23ffffff'/%3E%3Ccircle cx='392' cy='392' r='64' fill='%2310b981'/%3E%3C/svg%3E",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
