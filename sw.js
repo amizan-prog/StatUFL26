@@ -1,5 +1,11 @@
-const CACHE_NAME = 'statufl-pwa-v1';
-const APP_SHELL = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'statufl-pwa-v2';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './admin.html',
+  './manifest.json',
+  './admin-manifest.json'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
@@ -24,6 +30,8 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
 
   if (req.mode === 'navigate') {
+    const isAdminPage = url.pathname.endsWith('/admin.html') || url.pathname.endsWith('/admin');
+    const fallbackUrl = isAdminPage ? './admin.html' : './index.html';
     event.respondWith(
       fetch(req)
         .then(res => {
@@ -31,7 +39,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
           return res;
         })
-        .catch(() => caches.match(req).then(cached => cached || caches.match('./index.html')))
+        .catch(() => caches.match(req).then(cached => cached || caches.match(fallbackUrl)))
     );
     return;
   }
