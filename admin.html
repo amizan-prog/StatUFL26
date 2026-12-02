@@ -2,8 +2,78 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="STATUFL Admin">
+  <meta name="application-name" content="STATUFL Admin">
+  <meta name="msapplication-TileColor" content="#6d28d9">
+  <meta name="description" content="Panel kemas kini inden & pengurusan status masa nyata Farmasi IKN">
+  <link rel="manifest" id="adminManifestLink" href="./admin-manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%236d28d9'/%3E%3Crect x='220' y='112' width='72' height='288' rx='20' fill='%23ffffff'/%3E%3Crect x='112' y='220' width='288' height='72' rx='20' fill='%23ffffff'/%3E%3Ccircle cx='392' cy='392' r='64' fill='%2310b981'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" id="adminAppleTouchIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%236d28d9'/%3E%3Crect x='220' y='112' width='72' height='288' rx='20' fill='%23ffffff'/%3E%3Crect x='112' y='220' width='288' height='72' rx='20' fill='%23ffffff'/%3E%3Ccircle cx='392' cy='392' r='64' fill='%2310b981'/%3E%3C/svg%3E">
+  <script>
+    // Generate crisp PNG icons & dedicated Admin Web App Manifest with distinct app id so it installs separately alongside index.html in the same folder
+    (() => {
+      try {
+        const makeAdminPngIcon = size => {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return '';
+          const s = size / 512;
+          ctx.fillStyle = '#6d28d9';
+          ctx.fillRect(0, 0, size, size);
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.roundRect(220 * s, 112 * s, 72 * s, 288 * s, 20 * s);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.roundRect(112 * s, 220 * s, 288 * s, 72 * s, 20 * s);
+          ctx.fill();
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.arc(392 * s, 392 * s, 56 * s, 0, Math.PI * 2);
+          ctx.fill();
+          return canvas.toDataURL('image/png');
+        };
+        const png180 = makeAdminPngIcon(180);
+        const png192 = makeAdminPngIcon(192);
+        const png512 = makeAdminPngIcon(512);
+        if (png180) {
+          const appleLink = document.getElementById('adminAppleTouchIcon');
+          if (appleLink) appleLink.href = png180;
+        }
+        const startUrl = new URL('./admin.html', location.href).href;
+        const scopeUrl = new URL('./', location.href).href;
+        const adminId = new URL('./admin.html?pwa=admin', location.href).href;
+        const manifestData = {
+          id: adminId,
+          name: 'STATUFL Admin • Panel Kemas Kini Farmasi',
+          short_name: 'STATUFL Admin',
+          description: 'Panel kemas kini inden & pengurusan status masa nyata Farmasi IKN',
+          start_url: startUrl,
+          scope: scopeUrl,
+          display: 'standalone',
+          display_override: ['standalone', 'window-controls-overlay'],
+          orientation: 'any',
+          background_color: '#0f172a',
+          theme_color: '#0f172a',
+          categories: ['medical', 'health', 'productivity'],
+          icons: [
+            ...(png192 ? [{ src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }] : []),
+            ...(png512 ? [{ src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] : [])
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+        const manifestLink = document.getElementById('adminManifestLink');
+        if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+      } catch (e) {}
+    })();
+  </script>
   <title>STATUFL • Panel Kemas Kini Farmasi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -70,6 +140,11 @@
             class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 hover:opacity-90 text-xs font-semibold"
             title="Set semula semua status untuk syif pagi">
             <i class="fa-solid fa-rotate-left mr-1.5"></i><span class="hidden sm:inline">Reset Harian</span>
+          </button>
+          <button type="button" id="adminPwaInstallBtn" onclick="openAdminPwaInstallGuide()"
+            class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
+            title="Pasang aplikasi standalone Panel Admin STATUFL pada PC atau Telefon">
+            <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Pasang App</span>
           </button>
           <button type="button" onclick="toggleTheme()"
             class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs" aria-label="Toggle dark mode">
@@ -1329,6 +1404,152 @@
     });
 
     initAdmin();
+  </script>
+
+  <!-- PWA Install Modal (PC / Android One-Click & iOS Safari Step-by-Step Guide) -->
+  <div id="adminPwaInstallModal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="adminPwaModalTitle">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow">
+            <i class="fa-solid fa-download text-lg"></i>
+          </div>
+          <div>
+            <h3 id="adminPwaModalTitle" class="font-bold text-sm sm:text-base">Pasang STATUFL Admin</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Aplikasi standalone untuk PC, Android &amp; iPhone/iPad</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminPwaInstallModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center" aria-label="Tutup">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="adminPwaModalBody" class="p-5 space-y-3 text-xs leading-relaxed"></div>
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+        <button type="button" onclick="closeAdminPwaInstallModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    /* Standalone PWA safe-area support for iOS notch / Dynamic Island & Android status bar */
+    @media all and (display-mode: standalone) {
+      body {
+        padding-top: env(safe-area-inset-top);
+        padding-bottom: max(2rem, env(safe-area-inset-bottom));
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+      }
+      nav {
+        top: env(safe-area-inset-top);
+      }
+      #adminPwaInstallBtn {
+        display: none !important;
+      }
+    }
+  </style>
+
+  <script>
+    (() => {
+      let deferredAdminPrompt = null;
+
+      const isStandalone = () =>
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+
+      const isIos = () =>
+        /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+      // Register shared Service Worker (./sw.js) in the same folder as index.html
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(err => {
+            console.warn('Pendaftaran Service Worker gagal:', err);
+          });
+        });
+      }
+
+      window.closeAdminPwaInstallModal = () => {
+        const modal = document.getElementById('adminPwaInstallModal');
+        if (modal) {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        }
+      };
+
+      window.openAdminPwaInstallGuide = async () => {
+        if (deferredAdminPrompt) {
+          deferredAdminPrompt.prompt();
+          const choice = await deferredAdminPrompt.userChoice.catch(() => null);
+          deferredAdminPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            const btn = document.getElementById('adminPwaInstallBtn');
+            if (btn) btn.classList.add('hidden');
+          }
+          return;
+        }
+
+        const modal = document.getElementById('adminPwaInstallModal');
+        const body = document.getElementById('adminPwaModalBody');
+        if (!modal || !body) return;
+
+        if (isIos()) {
+          body.innerHTML = `
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2.5">
+              <p class="font-bold text-slate-800 dark:text-slate-100"><i class="fa-brands fa-apple mr-1.5 text-brand-600"></i>iPhone / iPad (Safari):</p>
+              <ol class="list-decimal pl-5 space-y-1.5 text-slate-600 dark:text-slate-300">
+                <li>Pastikan halaman <b>admin.html</b> ini dibuka dalam pelayar <b>Safari</b>.</li>
+                <li>Tekan ikon <b>Kongsi (Share)</b> <span class="inline-block px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white font-bold">⎋</span> di bar bawah atau atas.</li>
+                <li>Skrol ke bawah dan pilih <b>"Add to Home Screen" (Tambah ke Skrin Utama)</b>.</li>
+                <li>Tekan <b>"Add" (Tambah)</b> untuk memasang ikon <b>STATUFL Admin</b> secara berasingan.</li>
+              </ol>
+            </div>`;
+        } else {
+          body.innerHTML = `
+            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2.5">
+              <p class="font-bold text-slate-800 dark:text-slate-100"><i class="fa-solid fa-desktop mr-1.5 text-brand-600"></i>PC (Chrome / Edge) &amp; Android:</p>
+              <ol class="list-decimal pl-5 space-y-1.5 text-slate-600 dark:text-slate-300">
+                <li>Klik ikon <b>Pasang (Install)</b> di bar alamat pelayar, atau buka menu pelayar (<b>⋮</b> / <b>⋯</b>).</li>
+                <li>Pilih <b>"Install STATUFL Admin"</b> atau <b>"Tambah ke skrin utama"</b>.</li>
+                <li>Sahkan <b>Pasang (Install)</b> untuk menjalankan Panel Admin dalam tetingkap standalone tersendiri.</li>
+              </ol>
+            </div>`;
+        }
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+
+      window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        deferredAdminPrompt = event;
+        const btn = document.getElementById('adminPwaInstallBtn');
+        if (btn && !isStandalone()) btn.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredAdminPrompt = null;
+        const btn = document.getElementById('adminPwaInstallBtn');
+        if (btn) btn.classList.add('hidden');
+        closeAdminPwaInstallModal();
+        if (typeof showToast === 'function') {
+          showToast('Aplikasi STATUFL Admin berjaya dipasang!');
+        }
+      });
+
+      document.addEventListener('DOMContentLoaded', () => {
+        if (isStandalone()) {
+          const btn = document.getElementById('adminPwaInstallBtn');
+          if (btn) btn.classList.add('hidden');
+        }
+        const modal = document.getElementById('adminPwaInstallModal');
+        if (modal) {
+          modal.addEventListener('click', e => {
+            if (e.target === modal) closeAdminPwaInstallModal();
+          });
+        }
+      });
+    })();
   </script>
 </body>
 </html>
