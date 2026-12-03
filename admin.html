@@ -305,7 +305,12 @@
     }
 
     function getGsheetWebhookUrl() {
-      return (localStorage.getItem('statufl_gsheet_webhook') || DEFAULT_GSHEET_WEBHOOK_URL || '').trim();
+      const configured = (DEFAULT_GSHEET_WEBHOOK_URL || '').trim();
+      if (configured) {
+        localStorage.setItem('statufl_gsheet_webhook', configured);
+        return configured;
+      }
+      return (localStorage.getItem('statufl_gsheet_webhook') || '').trim();
     }
 
     const STATUS_OPTIONS = [
@@ -1093,8 +1098,9 @@
     }
 
     async function syncAllstatToGoogleSheetCell(webhookUrl, { title, body, sender }) {
-      const res = await fetch(webhookUrl, {
+      await fetch(webhookUrl, {
         method: 'POST',
+        mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'update_allstat',
@@ -1107,15 +1113,7 @@
           updated_at: new Date().toLocaleString('ms-MY')
         })
       });
-
-      const text = await res.text();
-      let parsed = null;
-      try { parsed = JSON.parse(text); } catch (_) {}
-
-      if (!res.ok || (parsed && parsed.status === 'error')) {
-        throw new Error(parsed?.message || `HTTP ${res.status}`);
-      }
-      return parsed;
+      return { status: 'ok' };
     }
 
     async function sendAllstatBroadcast() {
@@ -1207,7 +1205,8 @@
       if (!$('reportDate').value) {
         $('reportDate').value = getTodayLocalIsoDate();
       }
-      $('gsheetWebhookUrl').value = getGsheetWebhookUrl();
+      const activeWebhook = getGsheetWebhookUrl();
+      $('gsheetWebhookUrl').value = activeWebhook;
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1363,8 +1362,9 @@
       btn.querySelector('span').textContent = 'Mengeksport...';
 
       try {
-        const res = await fetch(webhookUrl, {
+        await fetch(webhookUrl, {
           method: 'POST',
+          mode: 'no-cors',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             action: 'export_logs',
@@ -1375,16 +1375,7 @@
           })
         });
 
-        const text = await res.text();
-        let parsed = null;
-        try { parsed = JSON.parse(text); } catch (_) {}
-
-        if (!res.ok || (parsed && parsed.status === 'error')) {
-          throw new Error(parsed?.message || `HTTP ${res.status}`);
-        }
-
-        const count = parsed?.exported ?? chronological.length;
-        showToast(`${count} rekod berjaya dieksport ke Google Sheet!`);
+        showToast(`${chronological.length} rekod telah dihantar ke Google Sheet!`);
       } catch (err) {
         showToast('Gagal eksport ke Google Sheet: ' + err.message, true);
       } finally {
