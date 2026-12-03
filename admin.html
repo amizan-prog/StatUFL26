@@ -2,78 +2,8 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f172a">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="STATUFL Admin">
-  <meta name="application-name" content="STATUFL Admin">
-  <meta name="msapplication-TileColor" content="#6d28d9">
-  <meta name="description" content="Panel kemas kini inden & pengurusan status masa nyata Farmasi IKN">
-  <link rel="manifest" id="adminManifestLink" href="./admin-manifest.json">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%236d28d9'/%3E%3Crect x='220' y='112' width='72' height='288' rx='20' fill='%23ffffff'/%3E%3Crect x='112' y='220' width='288' height='72' rx='20' fill='%23ffffff'/%3E%3Ccircle cx='392' cy='392' r='64' fill='%2310b981'/%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" id="adminAppleTouchIcon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%236d28d9'/%3E%3Crect x='220' y='112' width='72' height='288' rx='20' fill='%23ffffff'/%3E%3Crect x='112' y='220' width='288' height='72' rx='20' fill='%23ffffff'/%3E%3Ccircle cx='392' cy='392' r='64' fill='%2310b981'/%3E%3C/svg%3E">
-  <script>
-    // Generate crisp PNG icons & dedicated Admin Web App Manifest with distinct app id so it installs separately alongside index.html in the same folder
-    (() => {
-      try {
-        const makeAdminPngIcon = size => {
-          const canvas = document.createElement('canvas');
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          if (!ctx) return '';
-          const s = size / 512;
-          ctx.fillStyle = '#6d28d9';
-          ctx.fillRect(0, 0, size, size);
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.roundRect(220 * s, 112 * s, 72 * s, 288 * s, 20 * s);
-          ctx.fill();
-          ctx.beginPath();
-          ctx.roundRect(112 * s, 220 * s, 288 * s, 72 * s, 20 * s);
-          ctx.fill();
-          ctx.fillStyle = '#10b981';
-          ctx.beginPath();
-          ctx.arc(392 * s, 392 * s, 56 * s, 0, Math.PI * 2);
-          ctx.fill();
-          return canvas.toDataURL('image/png');
-        };
-        const png180 = makeAdminPngIcon(180);
-        const png192 = makeAdminPngIcon(192);
-        const png512 = makeAdminPngIcon(512);
-        if (png180) {
-          const appleLink = document.getElementById('adminAppleTouchIcon');
-          if (appleLink) appleLink.href = png180;
-        }
-        const startUrl = new URL('./admin.html', location.href).href;
-        const scopeUrl = new URL('./', location.href).href;
-        const adminId = new URL('./admin.html?pwa=admin', location.href).href;
-        const manifestData = {
-          id: adminId,
-          name: 'STATUFL Admin • Panel Kemas Kini Farmasi',
-          short_name: 'STATUFL Admin',
-          description: 'Panel kemas kini inden & pengurusan status masa nyata Farmasi IKN',
-          start_url: startUrl,
-          scope: scopeUrl,
-          display: 'standalone',
-          display_override: ['standalone', 'window-controls-overlay'],
-          orientation: 'any',
-          background_color: '#0f172a',
-          theme_color: '#0f172a',
-          categories: ['medical', 'health', 'productivity'],
-          icons: [
-            ...(png192 ? [{ src: png192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' }] : []),
-            ...(png512 ? [{ src: png512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] : [])
-          ]
-        };
-        const blob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
-        const manifestLink = document.getElementById('adminManifestLink');
-        if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
-      } catch (e) {}
-    })();
-  </script>
   <title>STATUFL • Panel Kemas Kini Farmasi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -131,20 +61,20 @@
             class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">
             <i class="fa-solid fa-tv mr-1.5 text-brand-600"></i><span class="hidden sm:inline">Buka Paparan</span>
           </a>
+          <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1" target="_blank" rel="noopener"
+            class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 hover:opacity-90 text-xs font-semibold"
+            title="Buka Google Sheet Allstat (Sel B1)">
+            <i class="fa-solid fa-table-cells-large mr-1.5"></i><span class="hidden lg:inline">Sheet B1</span>
+          </a>
           <button type="button" onclick="openReportModal()"
             class="px-3 py-2 rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300 hover:opacity-90 text-xs font-semibold"
-            title="Lihat log aktiviti harian dan eksport laporan ke CSV atau Google Sheet">
+            title="Lihat log aktiviti harian, tetapan Webhook Google Sheet &amp; eksport laporan">
             <i class="fa-solid fa-file-excel mr-1.5"></i><span class="hidden sm:inline">Laporan &amp; Eksport</span>
           </button>
           <button type="button" onclick="resetDailyStatuses()"
             class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 hover:opacity-90 text-xs font-semibold"
             title="Set semula semua status untuk syif pagi">
             <i class="fa-solid fa-rotate-left mr-1.5"></i><span class="hidden sm:inline">Reset Harian</span>
-          </button>
-          <button type="button" id="adminPwaInstallBtn" onclick="openAdminPwaInstallGuide()"
-            class="px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition flex items-center gap-1.5"
-            title="Pasang aplikasi standalone Panel Admin STATUFL pada PC atau Telefon">
-            <i class="fa-solid fa-download"></i><span class="hidden sm:inline">Pasang App</span>
           </button>
           <button type="button" onclick="toggleTheme()"
             class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs" aria-label="Toggle dark mode">
@@ -166,7 +96,7 @@
           </div>
           <button type="button" id="allstatBtn" onclick="sendAllstatBroadcast()"
             class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 shrink-0"
-            title="Hantar ringkasan notifikasi status semasa kepada semua pengguna">
+            title="Hantar ringkasan notifikasi Allstat ke semua pengguna &amp; kemas kini sel B1 Google Sheet">
             <i class="fa-solid fa-bullhorn"></i>
             <span>Allstat</span>
           </button>
@@ -195,8 +125,8 @@
             <i class="fa-solid fa-clipboard-list"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold">Laporan &amp; Log Aktiviti Harian</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Rekod setiap perubahan status, unit &amp; notifikasi Allstat</p>
+            <h3 class="text-base font-bold">Laporan, Log Harian &amp; Integrasi Google Sheet</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Menyokong kemas kini automatik sel B1 Allstat &amp; eksport log harian</p>
           </div>
         </div>
         <button type="button" onclick="closeReportModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
@@ -221,9 +151,15 @@
           </div>
 
           <div class="md:col-span-8">
-            <label for="gsheetWebhookUrl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-              URL Google Apps Script Web App <span class="font-normal normal-case text-slate-400">(disimpan dalam pelayar)</span>
-            </label>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="gsheetWebhookUrl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                URL Google Apps Script Web App <span class="font-normal normal-case text-slate-400">(untuk Sel B1 Allstat &amp; Eksport Log)</span>
+              </label>
+              <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1" target="_blank" rel="noopener"
+                class="text-[10px] font-bold text-emerald-600 hover:underline">
+                <i class="fa-solid fa-arrow-up-right-from-square mr-0.5"></i>Buka Sheet Sel B1
+              </a>
+            </div>
             <input id="gsheetWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
               oninput="localStorage.setItem('statufl_gsheet_webhook', this.value.trim())"
               class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:ring-2 focus:ring-brand-600">
@@ -303,11 +239,21 @@
 
   <script>
     // =========================================================================
-    // SUPABASE CONFIGURATION
+    // SUPABASE & GOOGLE SHEET CONFIGURATION
     // =========================================================================
     const SUPABASE_URL = 'https://cywbgzdrgbefrlmpxtlc.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_nRcjOEPp3emGqkEsBqXOMA_QayH9zIO';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // Target Google Sheet for Allstat Cell B1 Sync:
+    // https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1
+    const ALLSTAT_GSHEET_ID = '15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q';
+    const ALLSTAT_GSHEET_GID = 0;
+    const ALLSTAT_GSHEET_CELL = 'B1';
+
+    // Optional: Paste your deployed Google Apps Script Web App (/exec) URL here
+    // so every browser/device syncs automatically without needing manual setup:
+    const DEFAULT_GSHEET_WEBHOOK_URL = '';
     // =========================================================================
 
     const UNIT_NAMES = {
@@ -358,6 +304,10 @@
       return UNIT_NAMES[u?.unit] || u?.unit || '';
     }
 
+    function getGsheetWebhookUrl() {
+      return (localStorage.getItem('statufl_gsheet_webhook') || DEFAULT_GSHEET_WEBHOOK_URL || '').trim();
+    }
+
     const STATUS_OPTIONS = [
       { value: 'Tidak Aktif', label: 'Tidak Aktif' },
       { value: 'Belum Diterima', label: 'Belum Diterima' },
@@ -395,7 +345,7 @@
       toast._timer = setTimeout(() => {
         toast.classList.add('hidden');
         toast.classList.remove('flex');
-      }, 3000);
+      }, 3500);
     }
 
     function toggleTheme() {
@@ -1095,7 +1045,7 @@
     }
 
     // =========================================================================
-    // ALLSTAT BROADCAST + log ALLSTAT_BROADCAST
+    // ALLSTAT BROADCAST + SYNC TO GOOGLE SHEET CELL B1 + LOGGING
     // =========================================================================
     function buildAllstatMessage() {
       const dripReady = units
@@ -1142,18 +1092,60 @@
       return { title, body, dripReady, bukanUbatReady, trolleyReady, hantarTroli };
     }
 
+    async function syncAllstatToGoogleSheetCell(webhookUrl, { title, body, sender }) {
+      const res = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'update_allstat',
+          spreadsheet_id: ALLSTAT_GSHEET_ID,
+          gid: ALLSTAT_GSHEET_GID,
+          cell: ALLSTAT_GSHEET_CELL,
+          title,
+          message: body,
+          updated_by: sender,
+          updated_at: new Date().toLocaleString('ms-MY')
+        })
+      });
+
+      const text = await res.text();
+      let parsed = null;
+      try { parsed = JSON.parse(text); } catch (_) {}
+
+      if (!res.ok || (parsed && parsed.status === 'error')) {
+        throw new Error(parsed?.message || `HTTP ${res.status}`);
+      }
+      return parsed;
+    }
+
     async function sendAllstatBroadcast() {
       const btn = $('allstatBtn');
       const { title, body, dripReady, bukanUbatReady, trolleyReady, hantarTroli } = buildAllstatMessage();
 
-      if (!confirm(`Hantar notifikasi Allstat ini kepada semua pengguna?\n\n${body}`)) {
+      if (!confirm(`Hantar notifikasi Allstat ini kepada semua pengguna & kemas kini sel B1 Google Sheet?\n\n${body}`)) {
         return;
+      }
+
+      // Check if Google Apps Script Web App URL is configured; prompt once if empty
+      let webhookUrl = getGsheetWebhookUrl();
+      if (!webhookUrl) {
+        const entered = prompt(
+          'Tampal URL Google Apps Script Web App (/exec) untuk kemas kini sel B1 Google Sheet secara automatik (atau klik Cancel untuk hantar notifikasi aplikasi sahaja):',
+          ''
+        );
+        if (entered && entered.trim()) {
+          webhookUrl = entered.trim();
+          localStorage.setItem('statufl_gsheet_webhook', webhookUrl);
+          if ($('gsheetWebhookUrl')) $('gsheetWebhookUrl').value = webhookUrl;
+        }
       }
 
       btn.disabled = true;
       btn.querySelector('span').textContent = 'Menghantar...';
 
       const sender = currentStaffEmail || 'farmasi@ikn.gov.my';
+
+      // 1) Broadcast to Supabase (allstat_broadcasts)
       const { error } = await db
         .from('allstat_broadcasts')
         .insert([{
@@ -1162,21 +1154,41 @@
           created_by: sender
         }]);
 
+      // 2) Update Google Sheet Cell B1 (Sheet gid=0 in 15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q)
+      let sheetSynced = false;
+      let sheetErrorMsg = '';
+      if (webhookUrl) {
+        try {
+          await syncAllstatToGoogleSheetCell(webhookUrl, { title, body, sender });
+          sheetSynced = true;
+        } catch (sheetErr) {
+          sheetErrorMsg = sheetErr.message || 'Ralat tidak diketahui';
+          console.warn('Gagal kemas kini sel B1 Google Sheet:', sheetErr);
+        }
+      }
+
       btn.disabled = false;
       btn.querySelector('span').textContent = 'Allstat';
 
       if (error) {
-        showToast('Gagal hantar Allstat: ' + error.message, true);
-      } else {
-        showToast('Notifikasi Allstat berjaya dihantar ke semua peranti!');
-
-        await logActivity({
-          action_type: 'ALLSTAT_BROADCAST',
-          unit: 'ALLSTAT',
-          unit_name: 'SIARAN NOTIFIKASI',
-          details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}]`
-        });
+        showToast('Gagal hantar Allstat ke Supabase: ' + error.message, true);
+        return;
       }
+
+      if (sheetSynced) {
+        showToast('Allstat dihantar & sel B1 Google Sheet berjaya dikemas kini!');
+      } else if (webhookUrl && sheetErrorMsg) {
+        showToast(`Allstat dihantar, tetapi gagal kemas kini sel B1 Sheet: ${sheetErrorMsg}`, true);
+      } else {
+        showToast('Notifikasi Allstat dihantar! (Tetapkan URL Apps Script untuk sel B1 Sheet)');
+      }
+
+      await logActivity({
+        action_type: 'ALLSTAT_BROADCAST',
+        unit: 'ALLSTAT',
+        unit_name: sheetSynced ? 'SIARAN + SHEET B1' : 'SIARAN NOTIFIKASI',
+        details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}] | Sheet B1: ${sheetSynced ? 'Dikemas kini' : (sheetErrorMsg ? 'Gagal (' + sheetErrorMsg + ')' : 'Tiada URL Webhook')}`
+      });
     }
 
     // =========================================================================
@@ -1195,8 +1207,7 @@
       if (!$('reportDate').value) {
         $('reportDate').value = getTodayLocalIsoDate();
       }
-      const savedWebhook = localStorage.getItem('statufl_gsheet_webhook') || '';
-      $('gsheetWebhookUrl').value = savedWebhook;
+      $('gsheetWebhookUrl').value = getGsheetWebhookUrl();
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1329,7 +1340,7 @@
     }
 
     async function exportLogsToGoogleSheet() {
-      const webhookUrl = ($('gsheetWebhookUrl').value || '').trim();
+      const webhookUrl = ($('gsheetWebhookUrl').value || '').trim() || getGsheetWebhookUrl();
       if (!webhookUrl) {
         showToast('Sila tampal URL Google Apps Script Web App terlebih dahulu.', true);
         $('gsheetWebhookUrl').focus();
@@ -1356,6 +1367,8 @@
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
+            action: 'export_logs',
+            spreadsheet_id: ALLSTAT_GSHEET_ID,
             report_date: dateStr,
             exported_by: currentStaffEmail || 'farmasi@ikn.gov.my',
             logs: chronological
@@ -1404,152 +1417,6 @@
     });
 
     initAdmin();
-  </script>
-
-  <!-- PWA Install Modal (PC / Android One-Click & iOS Safari Step-by-Step Guide) -->
-  <div id="adminPwaInstallModal" class="hidden fixed inset-0 z-[60] bg-slate-950/75 backdrop-blur-sm items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="adminPwaModalTitle">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow">
-            <i class="fa-solid fa-download text-lg"></i>
-          </div>
-          <div>
-            <h3 id="adminPwaModalTitle" class="font-bold text-sm sm:text-base">Pasang STATUFL Admin</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Aplikasi standalone untuk PC, Android &amp; iPhone/iPad</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeAdminPwaInstallModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center" aria-label="Tutup">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div id="adminPwaModalBody" class="p-5 space-y-3 text-xs leading-relaxed"></div>
-      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
-        <button type="button" onclick="closeAdminPwaInstallModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400">Tutup</button>
-      </div>
-    </div>
-  </div>
-
-  <style>
-    /* Standalone PWA safe-area support for iOS notch / Dynamic Island & Android status bar */
-    @media all and (display-mode: standalone) {
-      body {
-        padding-top: env(safe-area-inset-top);
-        padding-bottom: max(2rem, env(safe-area-inset-bottom));
-        padding-left: env(safe-area-inset-left);
-        padding-right: env(safe-area-inset-right);
-      }
-      nav {
-        top: env(safe-area-inset-top);
-      }
-      #adminPwaInstallBtn {
-        display: none !important;
-      }
-    }
-  </style>
-
-  <script>
-    (() => {
-      let deferredAdminPrompt = null;
-
-      const isStandalone = () =>
-        window.matchMedia('(display-mode: standalone)').matches ||
-        window.navigator.standalone === true;
-
-      const isIos = () =>
-        /iphone|ipad|ipod/i.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-      // Register shared Service Worker (./sw.js) in the same folder as index.html
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(err => {
-            console.warn('Pendaftaran Service Worker gagal:', err);
-          });
-        });
-      }
-
-      window.closeAdminPwaInstallModal = () => {
-        const modal = document.getElementById('adminPwaInstallModal');
-        if (modal) {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }
-      };
-
-      window.openAdminPwaInstallGuide = async () => {
-        if (deferredAdminPrompt) {
-          deferredAdminPrompt.prompt();
-          const choice = await deferredAdminPrompt.userChoice.catch(() => null);
-          deferredAdminPrompt = null;
-          if (choice && choice.outcome === 'accepted') {
-            const btn = document.getElementById('adminPwaInstallBtn');
-            if (btn) btn.classList.add('hidden');
-          }
-          return;
-        }
-
-        const modal = document.getElementById('adminPwaInstallModal');
-        const body = document.getElementById('adminPwaModalBody');
-        if (!modal || !body) return;
-
-        if (isIos()) {
-          body.innerHTML = `
-            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2.5">
-              <p class="font-bold text-slate-800 dark:text-slate-100"><i class="fa-brands fa-apple mr-1.5 text-brand-600"></i>iPhone / iPad (Safari):</p>
-              <ol class="list-decimal pl-5 space-y-1.5 text-slate-600 dark:text-slate-300">
-                <li>Pastikan halaman <b>admin.html</b> ini dibuka dalam pelayar <b>Safari</b>.</li>
-                <li>Tekan ikon <b>Kongsi (Share)</b> <span class="inline-block px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white font-bold">⎋</span> di bar bawah atau atas.</li>
-                <li>Skrol ke bawah dan pilih <b>"Add to Home Screen" (Tambah ke Skrin Utama)</b>.</li>
-                <li>Tekan <b>"Add" (Tambah)</b> untuk memasang ikon <b>STATUFL Admin</b> secara berasingan.</li>
-              </ol>
-            </div>`;
-        } else {
-          body.innerHTML = `
-            <div class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-3.5 space-y-2.5">
-              <p class="font-bold text-slate-800 dark:text-slate-100"><i class="fa-solid fa-desktop mr-1.5 text-brand-600"></i>PC (Chrome / Edge) &amp; Android:</p>
-              <ol class="list-decimal pl-5 space-y-1.5 text-slate-600 dark:text-slate-300">
-                <li>Klik ikon <b>Pasang (Install)</b> di bar alamat pelayar, atau buka menu pelayar (<b>⋮</b> / <b>⋯</b>).</li>
-                <li>Pilih <b>"Install STATUFL Admin"</b> atau <b>"Tambah ke skrin utama"</b>.</li>
-                <li>Sahkan <b>Pasang (Install)</b> untuk menjalankan Panel Admin dalam tetingkap standalone tersendiri.</li>
-              </ol>
-            </div>`;
-        }
-
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      };
-
-      window.addEventListener('beforeinstallprompt', event => {
-        event.preventDefault();
-        deferredAdminPrompt = event;
-        const btn = document.getElementById('adminPwaInstallBtn');
-        if (btn && !isStandalone()) btn.classList.remove('hidden');
-      });
-
-      window.addEventListener('appinstalled', () => {
-        deferredAdminPrompt = null;
-        const btn = document.getElementById('adminPwaInstallBtn');
-        if (btn) btn.classList.add('hidden');
-        closeAdminPwaInstallModal();
-        if (typeof showToast === 'function') {
-          showToast('Aplikasi STATUFL Admin berjaya dipasang!');
-        }
-      });
-
-      document.addEventListener('DOMContentLoaded', () => {
-        if (isStandalone()) {
-          const btn = document.getElementById('adminPwaInstallBtn');
-          if (btn) btn.classList.add('hidden');
-        }
-        const modal = document.getElementById('adminPwaInstallModal');
-        if (modal) {
-          modal.addEventListener('click', e => {
-            if (e.target === modal) closeAdminPwaInstallModal();
-          });
-        }
-      });
-    })();
   </script>
 </body>
 </html>
