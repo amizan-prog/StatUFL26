@@ -64,7 +64,7 @@
           <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1" target="_blank" rel="noopener"
             class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 hover:opacity-90 text-xs font-semibold"
             title="Buka Google Sheet Allstat (Sel B1)">
-            <i class="fa-solid fa-table-cells-large mr-1.5"></i><span class="hidden lg:inline">Sheet B1</span>
+            <i class="fa-solid fa-table-cells-large mr-1.5"></i><span class="hidden lg:inline">whatauto</span>
           </a>
           <button type="button" onclick="openReportModal()"
             class="px-3 py-2 rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300 hover:opacity-90 text-xs font-semibold"
@@ -1186,8 +1186,8 @@
       await logActivity({
         action_type: 'ALLSTAT_BROADCAST',
         unit: 'ALLSTAT',
-        unit_name: sheetSynced ? 'SIARAN + SHEET B1' : 'SIARAN NOTIFIKASI',
-        details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}] | Sheet B1: ${sheetSynced ? 'Dikemas kini' : (sheetErrorMsg ? 'Gagal (' + sheetErrorMsg + ')' : 'Tiada URL Webhook')}`
+        unit_name: sheetSynced ? 'SIARAN + whatauto' : 'SIARAN NOTIFIKASI',
+        details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}] | whatauto: ${sheetSynced ? 'Dikemas kini' : (sheetErrorMsg ? 'Gagal (' + sheetErrorMsg + ')' : 'Tiada URL Webhook')}`
       });
     }
 
