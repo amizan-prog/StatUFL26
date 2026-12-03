@@ -160,7 +160,7 @@
                 <i class="fa-solid fa-arrow-up-right-from-square mr-0.5"></i>Buka Sheet Sel B1
               </a>
             </div>
-            <input id="gsheetWebhookUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+            <input id="gsheetWebhookUrl" type="url" value="https://script.google.com/macros/s/AKfycbyHmkP-i1T3G9GBfXI-MrmTMlKpOAihHUXuW44Nb_Aj-_IJqju1JvN0fqOdvalY0Of2Nw/exec" placeholder="https://script.google.com/macros/s/.../exec"
               oninput="localStorage.setItem('statufl_gsheet_webhook', this.value.trim())"
               class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:ring-2 focus:ring-brand-600">
           </div>
@@ -253,7 +253,7 @@
 
     // Optional: Paste your deployed Google Apps Script Web App (/exec) URL here
     // so every browser/device syncs automatically without needing manual setup:
-    const DEFAULT_GSHEET_WEBHOOK_URL = '';
+    const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyHmkP-i1T3G9GBfXI-MrmTMlKpOAihHUXuW44Nb_Aj-_IJqju1JvN0fqOdvalY0Of2Nw/exec';
     // =========================================================================
 
     const UNIT_NAMES = {
