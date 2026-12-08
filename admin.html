@@ -32,7 +32,7 @@
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
 
-  <!-- ADMIN DASHBOARD (DIRECT ACCESS - NO SUPABASE AUTH) -->
+  <!-- ADMIN DASHBOARD -->
   <div id="adminView" class="pb-16">
     <!-- Top Bar -->
     <nav class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
@@ -43,7 +43,7 @@
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-extrabold leading-tight">Panel Kemas Kini Inden</h1>
-            <p id="userEmail" class="text-[11px] text-slate-500 dark:text-slate-400">Mod Terus (Tanpa Log Masuk)</p>
+            <p id="userEmail" class="text-[11px] text-slate-500 dark:text-slate-400">Panel Staf Farmasi</p>
           </div>
         </div>
 
@@ -61,25 +61,62 @@
             class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold">
             <i class="fa-solid fa-tv mr-1.5 text-brand-600"></i><span class="hidden sm:inline">Buka Paparan</span>
           </a>
-          <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1" target="_blank" rel="noopener"
-            class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 hover:opacity-90 text-xs font-semibold"
-            title="Buka Google Sheet Whatsauto (Sel B1)">
-            <i class="fa-solid fa-table-cells-large mr-1.5"></i><span class="hidden lg:inline">Whatsauto</span>
-          </a>
+
           <button type="button" onclick="openReportModal()"
             class="px-3 py-2 rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300 hover:opacity-90 text-xs font-semibold"
-            title="Lihat log aktiviti harian, tetapan Webhook Google Sheet &amp; eksport laporan">
+            title="Lihat log aktiviti harian dan eksport laporan ke CSV atau Google Sheet">
             <i class="fa-solid fa-file-excel mr-1.5"></i><span class="hidden sm:inline">Laporan &amp; Eksport</span>
           </button>
-          <button type="button" onclick="resetDailyStatuses()"
-            class="px-3 py-2 rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 hover:opacity-90 text-xs font-semibold"
-            title="Set semula semua status untuk syif pagi">
-            <i class="fa-solid fa-rotate-left mr-1.5"></i><span class="hidden sm:inline">Reset Harian</span>
+
+          <button type="button" onclick="toggleSettingsDrawer()"
+            class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold"
+            title="Tetapan integrasi Whatsauto &amp; Google Apps Script">
+            <i class="fa-solid fa-lock mr-1.5 text-slate-500 dark:text-slate-400"></i><span class="hidden sm:inline">Tetapan</span>
           </button>
+
           <button type="button" onclick="toggleTheme()"
             class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs" aria-label="Toggle dark mode">
             <i class="fa-solid fa-circle-half-stroke"></i>
           </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Settings Drawer (Hidden by default) -->
+      <div id="settingsDrawer" class="hidden border-t border-slate-200 dark:border-slate-800 bg-slate-50/95 dark:bg-slate-900/95">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-200">
+              <i class="fa-solid fa-sliders text-brand-600"></i>
+              <span>Tetapan Integrasi Sistem &amp; Whatsauto</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1" target="_blank" rel="noopener"
+                class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
+                <i class="fa-solid fa-table-cells-large"></i>
+                <span>Whatsauto (Sel B1)</span>
+              </a>
+              <button type="button" onclick="toggleSettingsDrawer()" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i class="fa-solid fa-xmark"></i> Tutup
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-9">
+              <label for="gsheetWebhookUrl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                URL Google Apps Script Web App <span class="font-normal normal-case text-slate-400">(kemas kini sel B1 Allstat &amp; eksport log)</span>
+              </label>
+              <input id="gsheetWebhookUrl" type="url" value="https://script.google.com/macros/s/AKfycbyHmkP-i1T3G9GBfXI-MrmTMlKpOAihHUXuW44Nb_Aj-_IJqju1JvN0fqOdvalY0Of2Nw/exec" placeholder="https://script.google.com/macros/s/.../exec"
+                oninput="localStorage.setItem('statufl_gsheet_webhook', this.value.trim())"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs outline-none focus:ring-2 focus:ring-brand-600">
+            </div>
+            <div class="md:col-span-3 flex gap-2">
+              <button type="button" onclick="resetWebhookDefault()"
+                class="w-full px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                <i class="fa-solid fa-rotate-left mr-1"></i>URL Lalai
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </nav>
@@ -115,7 +152,7 @@
     </main>
   </div>
 
-  <!-- LAPORAN & EKSPORT MODAL -->
+  <!-- LAPORAN & EKSPORT MODAL (FOCUSED ON REPORTING & EXPORT) -->
   <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-4xl max-h-[90vh] shadow-2xl flex flex-col overflow-hidden">
       <!-- Modal Header -->
@@ -125,8 +162,8 @@
             <i class="fa-solid fa-clipboard-list"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold">Laporan, Log Harian &amp; Integrasi Google Sheet</h3>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">Menyokong kemas kini automatik sel B1 Allstat &amp; eksport log harian</p>
+            <h3 class="text-base font-bold">Laporan &amp; Log Aktiviti Harian</h3>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Ringkasan tindakan harian &amp; eksport laporan</p>
           </div>
         </div>
         <button type="button" onclick="closeReportModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 flex items-center justify-center">
@@ -134,39 +171,25 @@
         </button>
       </div>
 
-      <!-- Modal Controls & Summary KPIs -->
+      <!-- Modal Body: Date Selector, KPI Cards & Logs Table -->
       <div class="p-5 space-y-4 overflow-y-auto flex-1">
-        <!-- Date Selector + Google Sheet Webhook Config -->
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
-          <div class="md:col-span-4">
-            <label for="reportDate" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tarikh Laporan</label>
-            <div class="flex items-center gap-1.5">
-              <input id="reportDate" type="date" onchange="loadDailyLogs()"
-                class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-600">
-              <button type="button" onclick="loadDailyLogs()" title="Muat semula log"
-                class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-brand-600 text-xs">
-                <i class="fa-solid fa-rotate-right"></i>
-              </button>
-            </div>
+        <!-- Tarikh Laporan -->
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <label for="reportDate" class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Tarikh Laporan</label>
+            <input id="reportDate" type="date" onchange="loadDailyLogs()"
+              class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold outline-none focus:ring-2 focus:ring-brand-600">
+            <button type="button" onclick="loadDailyLogs()" title="Muat semula log"
+              class="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-brand-600 text-xs">
+              <i class="fa-solid fa-rotate-right"></i>
+            </button>
           </div>
-
-          <div class="md:col-span-8">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <label for="gsheetWebhookUrl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                URL Google Apps Script Web App <span class="font-normal normal-case text-slate-400">(untuk Sel B1 Allstat &amp; Eksport Log)</span>
-              </label>
-              <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1" target="_blank" rel="noopener"
-                class="text-[10px] font-bold text-emerald-600 hover:underline">
-                <i class="fa-solid fa-arrow-up-right-from-square mr-0.5"></i>Buka Sheet Sel B1
-              </a>
-            </div>
-            <input id="gsheetWebhookUrl" type="url" value="https://script.google.com/macros/s/AKfycbyHmkP-i1T3G9GBfXI-MrmTMlKpOAihHUXuW44Nb_Aj-_IJqju1JvN0fqOdvalY0Of2Nw/exec" placeholder="https://script.google.com/macros/s/.../exec"
-              oninput="localStorage.setItem('statufl_gsheet_webhook', this.value.trim())"
-              class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs outline-none focus:ring-2 focus:ring-brand-600">
-          </div>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">
+            Perlu ubah URL webhook? Buka <button type="button" onclick="closeReportModal(); openSettingsFromReport();" class="font-semibold text-brand-600 hover:underline">Tetapan</button>.
+          </span>
         </div>
 
-        <!-- Daily Summary Counters -->
+        <!-- Daily Summary KPI Cards -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
             <div class="text-[10px] font-bold uppercase text-slate-400">Jumlah Tindakan</div>
@@ -204,7 +227,15 @@
               </thead>
               <tbody id="logsTableBody" class="divide-y divide-slate-200 dark:divide-slate-800">
                 <tr>
-                  <td colspan="8" class="py-8 text-center text-slate-400">Memuatkan log aktiviti...</td>
+                  <td colspan="8" class="py-8 px-4 text-center text-slate-400">
+                    <div class="space-y-2">
+                      <p class="font-semibold text-slate-500 dark:text-slate-300">Belum ada log aktiviti untuk tarikh ini.</p>
+                      <p class="text-[11px]">Inden &amp; log akan muncul secara automatik apabila staf menyimpan status, mencipta unit atau menghantar Allstat. Anda juga boleh klik butang segar semula untuk menyemak rekod terkini.</p>
+                      <button type="button" onclick="loadDailyLogs()" class="mt-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                        <i class="fa-solid fa-rotate-right mr-1"></i>Muat Semula Log
+                      </button>
+                    </div>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -245,14 +276,10 @@
     const SUPABASE_KEY = 'sb_publishable_nRcjOEPp3emGqkEsBqXOMA_QayH9zIO';
     const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    // Target Google Sheet for Allstat Cell B1 Sync:
-    // https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1
     const ALLSTAT_GSHEET_ID = '15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q';
     const ALLSTAT_GSHEET_GID = 0;
     const ALLSTAT_GSHEET_CELL = 'B1';
 
-    // Optional: Paste your deployed Google Apps Script Web App (/exec) URL here
-    // so every browser/device syncs automatically without needing manual setup:
     const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyHmkP-i1T3G9GBfXI-MrmTMlKpOAihHUXuW44Nb_Aj-_IJqju1JvN0fqOdvalY0Of2Nw/exec';
     // =========================================================================
 
@@ -313,6 +340,29 @@
       return (localStorage.getItem('statufl_gsheet_webhook') || '').trim();
     }
 
+    function toggleSettingsDrawer(forceOpen = null) {
+      const drawer = $('settingsDrawer');
+      if (!drawer) return;
+      const shouldOpen = forceOpen !== null ? forceOpen : drawer.classList.contains('hidden');
+      if (shouldOpen) {
+        if ($('gsheetWebhookUrl')) $('gsheetWebhookUrl').value = getGsheetWebhookUrl();
+        drawer.classList.remove('hidden');
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function openSettingsFromReport() {
+      toggleSettingsDrawer(true);
+      $('gsheetWebhookUrl')?.focus();
+    }
+
+    function resetWebhookDefault() {
+      localStorage.setItem('statufl_gsheet_webhook', DEFAULT_GSHEET_WEBHOOK_URL);
+      if ($('gsheetWebhookUrl')) $('gsheetWebhookUrl').value = DEFAULT_GSHEET_WEBHOOK_URL;
+      showToast('URL Google Apps Script ditetapkan semula kepada URL lalai.');
+    }
+
     const STATUS_OPTIONS = [
       { value: 'Tidak Aktif', label: 'Tidak Aktif' },
       { value: 'Belum Diterima', label: 'Belum Diterima' },
@@ -322,8 +372,8 @@
     ];
 
     let units = [];
-    let draftUnits = []; // Unsaved newly created units (pinned at top until saved)
-    let deletedUnitCodes = new Set(); // Guard against stale realtime/cache re-popups
+    let draftUnits = [];
+    let deletedUnitCodes = new Set();
     let currentFilter = 'all';
     let searchQuery = '';
     let currentStaffEmail = localStorage.getItem('statufl_staff_name') || 'farmasi@ikn.gov.my';
@@ -428,13 +478,14 @@
     }
 
     // =========================================================================
-    // DIRECT INITIALIZATION (NO SUPABASE AUTH)
+    // DIRECT INITIALIZATION
     // =========================================================================
     function initAdmin() {
       const savedStaff = localStorage.getItem('statufl_staff_name') || '';
       if ($('staffNameInput') && savedStaff) {
         $('staffNameInput').value = savedStaff;
       }
+      getGsheetWebhookUrl();
       fetchUnits();
       subscribeRealtime();
     }
@@ -899,7 +950,6 @@
         const direct_issue = urgency === 'direct' ? 'Yes' : '';
         const nowIso = new Date().toISOString();
 
-        // Saving a newly created draft unit -> insert into Supabase + log CREATE_UNIT
         if (isNew) {
           const draft = draftUnits.find(d => d._tempId === cardId);
           const newCode = (draft?.unit || '').trim().toUpperCase();
@@ -962,7 +1012,6 @@
           return;
         }
 
-        // Saving an existing unit -> update in Supabase + log UPDATE_STATUS
         const unitCode = saveBtn.dataset.save;
         const existingUnit = units.find(u => u.unit === unitCode);
         const prevSnapshot = existingUnit ? { ...existingUnit, unit_name: getUnitDisplayName(existingUnit) } : null;
@@ -1011,46 +1060,8 @@
       }
     });
 
-    // DAILY SHIFT RESET + log RESET_DAILY
-    async function resetDailyStatuses() {
-      if (!confirm('Set semula semua status unit kepada "Belum Diterima" dan troli kepada 0 untuk hari baru?')) return;
-
-      const totalUnits = units.length;
-      const updates = units.map(u => {
-        const nextDrip = u.drip === 'Tidak Aktif' ? 'Tidak Aktif' : 'Belum Diterima';
-        return db
-          .from('unit_status')
-          .update({
-            drip: nextDrip,
-            bukan_ubat: 'Belum Diterima',
-            jumlah_troli: 0,
-            perlu_troli: 'No',
-            priority: '',
-            direct_issue: '',
-            updated_at: new Date().toISOString()
-          })
-          .eq('unit', u.unit);
-      });
-
-      await Promise.all(updates);
-      showToast('Semua unit telah ditetapkan semula.');
-
-      await logActivity({
-        action_type: 'RESET_DAILY',
-        unit: 'SEMUA',
-        unit_name: `${totalUnits} UNIT`,
-        drip: 'Belum Diterima',
-        bukan_ubat: 'Belum Diterima',
-        jumlah_troli: 0,
-        perlu_troli: 'No',
-        details: `Reset harian syif pagi dilaksanakan untuk ${totalUnits} unit`
-      });
-
-      fetchUnits();
-    }
-
     // =========================================================================
-    // ALLSTAT BROADCAST + SYNC TO GOOGLE SHEET CELL B1 + LOGGING
+    // ALLSTAT BROADCAST + SYNC TO GOOGLE SHEET CELL B1 (no-cors) + LOGGING
     // =========================================================================
     function buildAllstatMessage() {
       const dripReady = units
@@ -1124,26 +1135,13 @@
         return;
       }
 
-      // Check if Google Apps Script Web App URL is configured; prompt once if empty
-      let webhookUrl = getGsheetWebhookUrl();
-      if (!webhookUrl) {
-        const entered = prompt(
-          'Tampal URL Google Apps Script Web App (/exec) untuk kemas kini sel B1 Google Sheet secara automatik (atau klik Cancel untuk hantar notifikasi aplikasi sahaja):',
-          ''
-        );
-        if (entered && entered.trim()) {
-          webhookUrl = entered.trim();
-          localStorage.setItem('statufl_gsheet_webhook', webhookUrl);
-          if ($('gsheetWebhookUrl')) $('gsheetWebhookUrl').value = webhookUrl;
-        }
-      }
+      const webhookUrl = getGsheetWebhookUrl();
 
       btn.disabled = true;
       btn.querySelector('span').textContent = 'Menghantar...';
 
       const sender = currentStaffEmail || 'farmasi@ikn.gov.my';
 
-      // 1) Broadcast to Supabase (allstat_broadcasts)
       const { error } = await db
         .from('allstat_broadcasts')
         .insert([{
@@ -1152,7 +1150,6 @@
           created_by: sender
         }]);
 
-      // 2) Update Google Sheet Cell B1 (Sheet gid=0 in 15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q)
       let sheetSynced = false;
       let sheetErrorMsg = '';
       if (webhookUrl) {
@@ -1174,18 +1171,18 @@
       }
 
       if (sheetSynced) {
-        showToast('Allstat dihantar & sel B1 Google Sheet berjaya dikemas kini!');
+        showToast('Allstat dihantar & sel B1 Google Sheet telah dikemas kini!');
       } else if (webhookUrl && sheetErrorMsg) {
         showToast(`Allstat dihantar, tetapi gagal kemas kini sel B1 Sheet: ${sheetErrorMsg}`, true);
       } else {
-        showToast('Notifikasi Allstat dihantar! (Tetapkan URL Apps Script untuk sel B1 Sheet)');
+        showToast('Notifikasi Allstat dihantar! (Tetapkan URL Apps Script di Tetapan untuk sel B1 Sheet)');
       }
 
       await logActivity({
         action_type: 'ALLSTAT_BROADCAST',
         unit: 'ALLSTAT',
         unit_name: sheetSynced ? 'SIARAN + SHEET B1' : 'SIARAN NOTIFIKASI',
-        details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}] | Sheet B1: ${sheetSynced ? 'Dikemas kini' : (sheetErrorMsg ? 'Gagal (' + sheetErrorMsg + ')' : 'Tiada URL Webhook')}`
+        details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}] | Sheet B1: ${sheetSynced ? 'Dihantar (no-cors)' : (sheetErrorMsg ? 'Gagal (' + sheetErrorMsg + ')' : 'Tiada URL Webhook')}`
       });
     }
 
@@ -1205,9 +1202,6 @@
       if (!$('reportDate').value) {
         $('reportDate').value = getTodayLocalIsoDate();
       }
-      const activeWebhook = getGsheetWebhookUrl();
-      $('gsheetWebhookUrl').value = activeWebhook;
-
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       loadDailyLogs();
@@ -1224,11 +1218,26 @@
         UPDATE_STATUS: { label: 'Kemas Kini', cls: 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300' },
         CREATE_UNIT: { label: 'Unit Baharu', cls: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' },
         DELETE_UNIT: { label: 'Padam Unit', cls: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' },
-        RESET_DAILY: { label: 'Reset Harian', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' },
         ALLSTAT_BROADCAST: { label: 'Allstat', cls: 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300' }
       };
       const item = map[type] || { label: type || '-', cls: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300' };
       return `<span class="px-2 py-0.5 rounded font-bold text-[10px] whitespace-nowrap ${item.cls}">${esc(item.label)}</span>`;
+    }
+
+    function renderEmptyLogsRow(messageTitle, messageSub) {
+      return `
+        <tr>
+          <td colspan="8" class="py-8 px-4 text-center text-slate-400">
+            <div class="space-y-1.5 max-w-md mx-auto">
+              <p class="font-semibold text-slate-600 dark:text-slate-300">${esc(messageTitle)}</p>
+              <p class="text-[11px] leading-relaxed">${esc(messageSub)}</p>
+              <button type="button" onclick="loadDailyLogs()" class="mt-2 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <i class="fa-solid fa-rotate-right mr-1"></i>Muat Semula Log
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
     }
 
     async function loadDailyLogs() {
@@ -1248,7 +1257,10 @@
 
       if (error) {
         currentReportLogs = [];
-        tbody.innerHTML = `<tr><td colspan="8" class="py-6 px-4 text-center text-red-500 font-semibold">Ralat memuat log: ${esc(error.message)}<br><span class="text-[11px] font-normal text-slate-400">Pastikan jadual Supabase "unit_activity_logs" mempunyai polisi SELECT untuk role anon.</span></td></tr>`;
+        tbody.innerHTML = renderEmptyLogsRow(
+          'Tidak dapat memuatkan log aktiviti',
+          `Ralat: ${error.message}. Klik "Muat Semula Log" untuk mencuba lagi atau semak sambungan pangkalan data.`
+        );
         updateReportStats();
         return;
       }
@@ -1257,7 +1269,10 @@
       updateReportStats();
 
       if (!currentReportLogs.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-400">Tiada rekod aktiviti pada tarikh ini.</td></tr>';
+        tbody.innerHTML = renderEmptyLogsRow(
+          'Tiada log aktiviti direkodkan pada tarikh ini',
+          'Inden & rekod tindakan akan dipaparkan di sini selepas staf menyimpan status unit, mencipta unit baharu atau menghantar Allstat. Tekan "Muat Semula Log" untuk menyemak kemas kini terkini.'
+        );
         return;
       }
 
@@ -1339,10 +1354,10 @@
     }
 
     async function exportLogsToGoogleSheet() {
-      const webhookUrl = ($('gsheetWebhookUrl').value || '').trim() || getGsheetWebhookUrl();
+      const webhookUrl = getGsheetWebhookUrl();
       if (!webhookUrl) {
-        showToast('Sila tampal URL Google Apps Script Web App terlebih dahulu.', true);
-        $('gsheetWebhookUrl').focus();
+        showToast('Sila tetapkan URL Google Apps Script Web App di menu Tetapan terlebih dahulu.', true);
+        toggleSettingsDrawer(true);
         return;
       }
 
