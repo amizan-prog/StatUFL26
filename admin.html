@@ -90,10 +90,10 @@
               <span>Tetapan Integrasi Sistem &amp; Whatsauto</span>
             </div>
             <div class="flex items-center gap-3">
-              <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B1" target="_blank" rel="noopener"
+              <a href="https://docs.google.com/spreadsheets/d/15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q/edit?gid=0#gid=0&range=B2" target="_blank" rel="noopener"
                 class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
                 <i class="fa-solid fa-table-cells-large"></i>
-                <span>Whatsauto (Sel B1)</span>
+                <span>Whatsauto (Sel B2)</span>
               </a>
               <button type="button" onclick="toggleSettingsDrawer()" class="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <i class="fa-solid fa-xmark"></i> Tutup
@@ -104,7 +104,7 @@
           <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div class="md:col-span-9">
               <label for="gsheetWebhookUrl" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                URL Google Apps Script Web App <span class="font-normal normal-case text-slate-400">(kemas kini sel B1 Allstat &amp; eksport log)</span>
+                URL Google Apps Script Web App <span class="font-normal normal-case text-slate-400">(kemas kini sel B2 Allstat &amp; eksport log)</span>
               </label>
               <input id="gsheetWebhookUrl" type="url" value="https://script.google.com/macros/s/AKfycbyHmkP-i1T3G9GBfXI-MrmTMlKpOAihHUXuW44Nb_Aj-_IJqju1JvN0fqOdvalY0Of2Nw/exec" placeholder="https://script.google.com/macros/s/.../exec"
                 oninput="localStorage.setItem('statufl_gsheet_webhook', this.value.trim())"
@@ -133,7 +133,7 @@
           </div>
           <button type="button" id="allstatBtn" onclick="sendAllstatBroadcast()"
             class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition flex items-center gap-1.5 shrink-0"
-            title="Hantar ringkasan notifikasi Allstat ke semua pengguna &amp; kemas kini sel B1 Google Sheet">
+            title="Hantar ringkasan notifikasi Allstat ke semua pengguna &amp; kemas kini sel B2 Google Sheet">
             <i class="fa-solid fa-bullhorn"></i>
             <span>Allstat</span>
           </button>
@@ -278,7 +278,7 @@
 
     const ALLSTAT_GSHEET_ID = '15wWqoCCkIuuiCU3Lf1jWSFvRv65JzXToxA7s2mY1m5Q';
     const ALLSTAT_GSHEET_GID = 0;
-    const ALLSTAT_GSHEET_CELL = 'B1';
+    const ALLSTAT_GSHEET_CELL = 'B2';
 
     const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbyHmkP-i1T3G9GBfXI-MrmTMlKpOAihHUXuW44Nb_Aj-_IJqju1JvN0fqOdvalY0Of2Nw/exec';
     // =========================================================================
@@ -1131,7 +1131,7 @@
       const btn = $('allstatBtn');
       const { title, body, dripReady, bukanUbatReady, trolleyReady, hantarTroli } = buildAllstatMessage();
 
-      if (!confirm(`Hantar notifikasi Allstat ini kepada semua pengguna & kemas kini sel B1 Google Sheet?\n\n${body}`)) {
+      if (!confirm(`Hantar notifikasi Allstat ini kepada semua pengguna & kemas kini sel B2 Google Sheet?\n\n${body}`)) {
         return;
       }
 
@@ -1158,7 +1158,7 @@
           sheetSynced = true;
         } catch (sheetErr) {
           sheetErrorMsg = sheetErr.message || 'Ralat tidak diketahui';
-          console.warn('Gagal kemas kini sel B1 Google Sheet:', sheetErr);
+          console.warn('Gagal kemas kini sel B2 Google Sheet:', sheetErr);
         }
       }
 
@@ -1171,17 +1171,17 @@
       }
 
       if (sheetSynced) {
-        showToast('Allstat dihantar & sel B1 Google Sheet telah dikemas kini!');
+        showToast('Allstat dihantar & sel B2 Google Sheet telah dikemas kini!');
       } else if (webhookUrl && sheetErrorMsg) {
-        showToast(`Allstat dihantar, tetapi gagal kemas kini sel B1 Sheet: ${sheetErrorMsg}`, true);
+        showToast(`Allstat dihantar, tetapi gagal kemas kini sel B2 Sheet: ${sheetErrorMsg}`, true);
       } else {
-        showToast('Notifikasi Allstat dihantar! (Tetapkan URL Apps Script di Tetapan untuk sel B1 Sheet)');
+        showToast('Notifikasi Allstat dihantar! (Tetapkan URL Apps Script di Tetapan untuk sel B2 Sheet)');
       }
 
       await logActivity({
         action_type: 'ALLSTAT_BROADCAST',
         unit: 'ALLSTAT',
-        unit_name: sheetSynced ? 'SIARAN + SHEET B1' : 'SIARAN NOTIFIKASI',
+        unit_name: sheetSynced ? 'SIARAN + SHEET B2' : 'SIARAN NOTIFIKASI',
         details: `Drip Sedia: [${dripReady.join(', ') || 'Tiada'}] | Bukan Ubat Sedia: [${bukanUbatReady.join(', ') || 'Tiada'}] | Troli Sedia: [${trolleyReady.join(', ') || 'Tiada'}] | Hantar Troli: [${hantarTroli.join(', ') || 'Tiada'}] | Sheet B1: ${sheetSynced ? 'Dihantar (no-cors)' : (sheetErrorMsg ? 'Gagal (' + sheetErrorMsg + ')' : 'Tiada URL Webhook')}`
       });
     }
