@@ -33,6 +33,49 @@
 <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
 
   <!-- ADMIN DASHBOARD -->
+    <!-- STARTUP BOOTING OVERLAY (BY %) -->
+  <div id="bootOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 text-white backdrop-blur-md transition-opacity duration-300 p-6">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-pills text-xl animate-pulse"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-base font-bold text-white">STATUFL Farmasi</h2>
+          <p id="bootStatusText" class="text-xs text-slate-400 truncate">Memulakan sistem...</p>
+        </div>
+        <span id="bootPercentText" class="font-mono text-lg font-extrabold text-brand-500">0%</span>
+      </div>
+
+      <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+        <div id="bootProgressBar" class="h-full bg-brand-600 transition-all duration-150 ease-out" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLOW OPERATION (>3s) PERCENTAGE OVERLAY -->
+  <div id="slowOpOverlay" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-circle-notch fa-spin text-sm"></i>
+          </div>
+          <div class="min-w-0">
+            <p id="slowOpTitle" class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">Sedang memproses...</p>
+            <p id="slowOpSub" class="text-[11px] text-slate-500 dark:text-slate-400">Mengambil masa lebih 3 saat...</p>
+          </div>
+        </div>
+        <span id="slowOpPercent" class="font-mono text-base font-extrabold text-brand-600 shrink-0">0%</span>
+      </div>
+
+      <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+        <div id="slowOpBar" class="h-full bg-brand-600 transition-all duration-150 ease-out" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
   <div id="adminView" class="pb-16">
     <!-- Top Bar -->
     <nav class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
@@ -480,36 +523,137 @@
     // =========================================================================
     // DIRECT INITIALIZATION
     // =========================================================================
+    // =========================================================================
+    // STARTUP BOOTING (%) & >3s OPERATION PROGRESS ANIMATION
+    // =========================================================================
+    let bootCurrentPct = 0;
+    let bootTargetPct = 0;
+    let bootRafId = null;
+
+    function setBootProgress(pct, label = null) {
+      bootTargetPct = Math.max(0, Math.min(100, Number(pct) || 0));
+      if (label && $('bootStatusText')) {
+        $('bootStatusText').textContent = label;
+      }
+      if (!bootRafId) {
+        bootRafId = requestAnimationFrame(stepBootProgress);
+      }
+    }
+
+    function stepBootProgress() {
+      const diff = bootTargetPct - bootCurrentPct;
+      if (Math.abs(diff) < 0.4) {
+        bootCurrentPct = bootTargetPct;
+      } else {
+        bootCurrentPct += diff * 0.22;
+      }
+      const shown = Math.round(bootCurrentPct);
+      if ($('bootPercentText')) $('bootPercentText').textContent = `${shown}%`;
+      if ($('bootProgressBar')) $('bootProgressBar').style.width = `${bootCurrentPct}%`;
+
+      if (bootCurrentPct < bootTargetPct || bootCurrentPct < 100 && bootTargetPct === 100) {
+        bootRafId = requestAnimationFrame(stepBootProgress);
+      } else {
+        bootRafId = null;
+        if (bootCurrentPct >= 100) {
+          setTimeout(() => {
+            const ov = $('bootOverlay');
+            if (ov) {
+              ov.classList.add('opacity-0', 'pointer-events-none');
+              setTimeout(() => ov.classList.add('hidden'), 300);
+            }
+          }, 180);
+        }
+      }
+    }
+
+    function runWithSlowProgress(title, asyncTaskFn) {
+      let elapsedMs = 0;
+      let pct = 0;
+      let visible = false;
+      let done = false;
+
+      const renderSlowUi = () => {
+        if ($('slowOpTitle')) $('slowOpTitle').textContent = title;
+        if ($('slowOpPercent')) $('slowOpPercent').textContent = `${Math.round(pct)}%`;
+        if ($('slowOpBar')) $('slowOpBar').style.width = `${pct}%`;
+      };
+
+      const ticker = setInterval(() => {
+        if (done) return;
+        elapsedMs += 100;
+        if (elapsedMs >= 3000 && !visible) {
+          visible = true;
+          const ov = $('slowOpOverlay');
+          if (ov) {
+            ov.classList.remove('hidden');
+            ov.classList.add('flex');
+          }
+        }
+        if (visible) {
+          // Smoothly advance up to 92% while waiting for network completion
+          const overMs = elapsedMs - 3000;
+          pct = Math.min(92, Math.max(pct, 10 + Math.round((overMs / 4000) * 82)));
+          renderSlowUi();
+        }
+      }, 100);
+
+      return asyncTaskFn().finally(() => {
+        done = true;
+        clearInterval(ticker);
+        if (visible) {
+          pct = 100;
+          renderSlowUi();
+          setTimeout(() => {
+            const ov = $('slowOpOverlay');
+            if (ov) {
+              ov.classList.add('hidden');
+              ov.classList.remove('flex');
+            }
+          }, 220);
+        }
+      });
+    }
+
     function initAdmin() {
+      setBootProgress(15, 'Memuatkan konfigurasi staf...');
       const savedStaff = localStorage.getItem('statufl_staff_name') || '';
       if ($('staffNameInput') && savedStaff) {
         $('staffNameInput').value = savedStaff;
       }
+      setBootProgress(30, 'Menyediakan sambungan Google Sheet...');
       getGsheetWebhookUrl();
-      fetchUnits();
+      setBootProgress(45, 'Menyambung ke pangkalan data...');
+      fetchUnits(0, true);
       subscribeRealtime();
     }
 
     // DATA FETCHING & REALTIME (with auto-retry & clear error diagnostics)
-    async function fetchUnits(retryCount = 0) {
+    async function fetchUnits(retryCount = 0, isBoot = false) {
       try {
+        if (isBoot) setBootProgress(65, 'Memuatkan senarai unit...');
         const { data, error } = await db
           .from('unit_status')
           .select('*')
           .order('unit', { ascending: true });
 
         if (error) {
+          if (isBoot) setBootProgress(100, 'Ralat memuat data');
           showToast('Ralat pangkalan data: ' + error.message, true);
           return;
         }
+        if (isBoot) setBootProgress(85, 'Menyusun paparan unit...');
         units = (data || []).filter(row => !deletedUnitCodes.has(String(row.unit || '').toUpperCase()));
         updateCounts();
         renderUnits();
+        if (isBoot) setBootProgress(100, 'Sedia');
       } catch (err) {
         if (retryCount < 2) {
-          setTimeout(() => fetchUnits(retryCount + 1), 1500);
+          if (isBoot) setBootProgress(72, `Mencuba semula (${retryCount + 1}/2)...`);
+          setTimeout(() => fetchUnits(retryCount + 1, isBoot), 1500);
           return;
         }
+        if (isBoot) setBootProgress(100, 'Sambungan terganggu');
         showToast('Gagal menyambung ke pelayan Supabase. Semak sambungan internet atau polisi RLS anon.', true);
       }
     }
@@ -985,10 +1129,10 @@
             updated_at: nowIso
           };
 
-          const { data: inserted, error } = await db
-            .from('unit_status')
-            .insert([payload])
-            .select();
+          const { data: inserted, error } = await runWithSlowProgress(
+            `Menyimpan unit baharu ${newCode}...`,
+            () => db.from('unit_status').insert([payload]).select()
+          );
 
           saveBtn.disabled = false;
 
@@ -1031,10 +1175,10 @@
           updated_at: nowIso
         };
 
-        const { error } = await db
-          .from('unit_status')
-          .update(updatedFields)
-          .eq('unit', unitCode);
+        const { error } = await runWithSlowProgress(
+          `Menyimpan status ${unitCode}...`,
+          () => db.from('unit_status').update(updatedFields).eq('unit', unitCode)
+        );
 
         saveBtn.disabled = false;
 
@@ -1142,25 +1286,32 @@
 
       const sender = currentStaffEmail || 'farmasi@ikn.gov.my';
 
-      const { error } = await db
-        .from('allstat_broadcasts')
-        .insert([{
-          title,
-          body,
-          created_by: sender
-        }]);
-
       let sheetSynced = false;
       let sheetErrorMsg = '';
-      if (webhookUrl) {
-        try {
-          await syncAllstatToGoogleSheetCell(webhookUrl, { title, body, sender });
-          sheetSynced = true;
-        } catch (sheetErr) {
-          sheetErrorMsg = sheetErr.message || 'Ralat tidak diketahui';
-          console.warn('Gagal kemas kini sel B2 Google Sheet:', sheetErr);
+
+      const { error } = await runWithSlowProgress(
+        'Menghantar notifikasi Allstat & menyegerak sel B2...',
+        async () => {
+          const res = await db
+            .from('allstat_broadcasts')
+            .insert([{
+              title,
+              body,
+              created_by: sender
+            }]);
+
+          if (webhookUrl) {
+            try {
+              await syncAllstatToGoogleSheetCell(webhookUrl, { title, body, sender });
+              sheetSynced = true;
+            } catch (sheetErr) {
+              sheetErrorMsg = sheetErr.message || 'Ralat tidak diketahui';
+              console.warn('Gagal kemas kini sel B2 Google Sheet:', sheetErr);
+            }
+          }
+          return res;
         }
-      }
+      );
 
       btn.disabled = false;
       btn.querySelector('span').textContent = 'Allstat';
