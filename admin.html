@@ -76,6 +76,33 @@
   </div>
 
   <!-- ADMIN DASHBOARD -->
+    <!-- POST-BOOT STAFF NAME MODAL -->
+  <div id="staffPromptModal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow">
+          <i class="fa-solid fa-user-nurse text-base"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900 dark:text-white">Nama Staf (Log)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Masukkan nama untuk dipaparkan &amp; direkodkan pada log</p>
+        </div>
+      </div>
+
+      <form id="staffPromptForm" class="space-y-3.5">
+        <div>
+          <label for="staffModalInput" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Nama Staf</label>
+          <input id="staffModalInput" type="text" required placeholder="Cth: Nurul / Pegawai Farmasi 1"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-600">
+        </div>
+        <button type="submit"
+          class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+          Sahkan &amp; Teruskan
+        </button>
+      </form>
+    </div>
+  </div>
+
   <div id="adminView" class="pb-16">
     <!-- Top Bar -->
     <nav class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
@@ -419,16 +446,45 @@
     let deletedUnitCodes = new Set();
     let currentFilter = 'all';
     let searchQuery = '';
-    let currentStaffEmail = localStorage.getItem('statufl_staff_name') || 'farmasi@ikn.gov.my';
+    let currentStaffEmail = (localStorage.getItem('statufl_staff_name') || '').trim();
     let currentReportLogs = [];
+    let hasPromptedStaffThisSession = false;
 
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
 
+    function renderStaffDisplay() {
+      const activeName = (currentStaffEmail || '').trim();
+      if ($('userEmail')) {
+        $('userEmail').textContent = activeName ? `Staf: ${activeName}` : 'Panel Staf Farmasi';
+      }
+      if ($('staffNameInput') && $('staffNameInput').value !== activeName) {
+        $('staffNameInput').value = activeName;
+      }
+    }
+
     function updateStaffIdentifier(val) {
       const cleaned = String(val || '').trim();
-      currentStaffEmail = cleaned || 'farmasi@ikn.gov.my';
+      currentStaffEmail = cleaned;
       localStorage.setItem('statufl_staff_name', cleaned);
+      renderStaffDisplay();
+    }
+
+    function promptStaffNameAfterBoot() {
+      if (hasPromptedStaffThisSession) return;
+      hasPromptedStaffThisSession = true;
+
+      const modal = $('staffPromptModal');
+      const input = $('staffModalInput');
+      if (!modal || !input) return;
+
+      input.value = currentStaffEmail || '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => {
+        input.focus();
+        input.select();
+      }, 60);
     }
 
     function showToast(msg, isError = false) {
@@ -560,7 +616,12 @@
             const ov = $('bootOverlay');
             if (ov) {
               ov.classList.add('opacity-0', 'pointer-events-none');
-              setTimeout(() => ov.classList.add('hidden'), 300);
+              setTimeout(() => {
+                ov.classList.add('hidden');
+                promptStaffNameAfterBoot();
+              }, 300);
+            } else {
+              promptStaffNameAfterBoot();
             }
           }, 180);
         }
@@ -617,10 +678,8 @@
 
     function initAdmin() {
       setBootProgress(15, 'Memuatkan konfigurasi staf...');
-      const savedStaff = localStorage.getItem('statufl_staff_name') || '';
-      if ($('staffNameInput') && savedStaff) {
-        $('staffNameInput').value = savedStaff;
-      }
+      currentStaffEmail = (localStorage.getItem('statufl_staff_name') || '').trim();
+      renderStaffDisplay();
       setBootProgress(30, 'Menyediakan sambungan Google Sheet...');
       getGsheetWebhookUrl();
       setBootProgress(45, 'Menyambung ke pangkalan data...');
@@ -1571,6 +1630,23 @@
       btn.classList.add('bg-brand-600', 'text-white');
       btn.classList.remove('bg-white', 'dark:bg-slate-900', 'border', 'border-slate-200', 'dark:border-slate-800');
       renderUnits();
+    });
+
+
+    $('staffPromptForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const val = ($('staffModalInput')?.value || '').trim();
+      if (!val) {
+        $('staffModalInput')?.focus();
+        return;
+      }
+      updateStaffIdentifier(val);
+      const modal = $('staffPromptModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      showToast(`Log aktif sebagai: ${val}`);
     });
 
     initAdmin();
