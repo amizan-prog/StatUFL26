@@ -48,7 +48,7 @@
       </div>
 
       <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
-        <div id="bootProgressBar" class="h-full bg-brand-600 transition-all duration-150 ease-out" style="width: 0%;"></div>
+        <div id="bootProgressBar" class="h-full bg-brand-600 transition-[width] duration-100 ease-out" style="width: 0%;"></div>
       </div>
     </div>
   </div>
@@ -70,7 +70,7 @@
       </div>
 
       <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-        <div id="slowOpBar" class="h-full bg-brand-600 transition-all duration-150 ease-out" style="width: 0%;"></div>
+        <div id="slowOpBar" class="h-full bg-brand-600 transition-[width] duration-100 ease-out" style="width: 0%;"></div>
       </div>
     </div>
   </div>
@@ -103,7 +103,45 @@
     </div>
   </div>
 
-  <div id="adminView" class="pb-16">
+    <!-- LOGIN SCREEN (SUPABASE AUTH) -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl p-6 sm:p-8 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-pills text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold">STATUFL Farmasi</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Log masuk staf berdaftar sahaja</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="email" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Emel Staf</label>
+          <input id="email" type="email" required placeholder="farmasi@ikn.gov.my"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-600">
+        </div>
+        <div>
+          <label for="password" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Kata Laluan</label>
+          <input id="password" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-brand-600">
+        </div>
+        <p id="loginError" class="hidden text-xs font-semibold text-red-600 dark:text-red-400"></p>
+        <button type="submit" id="loginBtn"
+          class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm shadow-md transition">
+          Log Masuk
+        </button>
+      </form>
+
+      <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center text-xs text-slate-500">
+        <a href="./index.html" class="hover:text-brand-600 font-medium"><i class="fa-solid fa-arrow-left mr-1"></i>Paparan Utama</a>
+        <span>Farmasi IKN</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminView" class="hidden pb-16">
     <!-- Top Bar -->
     <nav class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -147,6 +185,11 @@
           <button type="button" onclick="toggleTheme()"
             class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs" aria-label="Toggle dark mode">
             <i class="fa-solid fa-circle-half-stroke"></i>
+          </button>
+          <button type="button" onclick="logout()"
+            class="px-3 py-2 rounded-xl bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300 hover:opacity-90 text-xs font-semibold"
+            title="Log keluar">
+            <i class="fa-solid fa-right-from-bracket mr-1"></i><span class="hidden sm:inline">Keluar</span>
           </button>
         </div>
       </div>
@@ -524,21 +567,26 @@
     }) {
       try {
         const staff = currentStaffEmail || 'farmasi@ikn.gov.my';
+        const logPayload = {
+          action_type,
+          unit,
+          unit_name,
+          drip,
+          bukan_ubat,
+          jumlah_troli,
+          perlu_troli,
+          priority,
+          direct_issue,
+          details,
+          staff_email: staff
+        };
+        if (currentAuthUserId) {
+          logPayload.user_id = currentAuthUserId;
+        }
+
         const { error } = await db
           .from('unit_activity_logs')
-          .insert([{
-            action_type,
-            unit,
-            unit_name,
-            drip,
-            bukan_ubat,
-            jumlah_troli,
-            perlu_troli,
-            priority,
-            direct_issue,
-            details,
-            staff_email: staff
-          }]);
+          .insert([logPayload]);
 
         if (error) {
           console.warn('Log aktiviti tidak direkodkan:', error.message);
@@ -601,7 +649,7 @@
       if (Math.abs(diff) < 0.4) {
         bootCurrentPct = bootTargetPct;
       } else {
-        bootCurrentPct += diff * 0.22;
+        bootCurrentPct += diff * 0.35;
       }
       const shown = Math.round(bootCurrentPct);
       if ($('bootPercentText')) $('bootPercentText').textContent = `${shown}%`;
@@ -628,11 +676,20 @@
       }
     }
 
-    function runWithSlowProgress(title, asyncTaskFn) {
+    function hideSlowOverlay() {
+      const ov = $('slowOpOverlay');
+      if (ov) {
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+      }
+    }
+
+    function runWithSlowProgress(title, asyncTaskFn, timeoutMs = 20000) {
       let elapsedMs = 0;
       let pct = 0;
       let visible = false;
       let done = false;
+      let timeoutId = null;
 
       const renderSlowUi = () => {
         if ($('slowOpTitle')) $('slowOpTitle').textContent = title;
@@ -652,39 +709,120 @@
           }
         }
         if (visible) {
-          // Smoothly advance up to 92% while waiting for network completion
           const overMs = elapsedMs - 3000;
-          pct = Math.min(92, Math.max(pct, 10 + Math.round((overMs / 4000) * 82)));
+          pct = Math.min(92, Math.max(pct, 12 + Math.round((overMs / 3500) * 80)));
           renderSlowUi();
         }
       }, 100);
 
-      return asyncTaskFn().finally(() => {
-        done = true;
-        clearInterval(ticker);
-        if (visible) {
+      const timeoutPromise = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => {
+          reject(new Error('Permintaan tamat masa (melebihi 20 saat). Semak RLS atau sambungan Supabase.'));
+        }, timeoutMs);
+      });
+
+      return Promise.race([Promise.resolve().then(asyncTaskFn), timeoutPromise])
+        .finally(() => {
+          done = true;
+          clearInterval(ticker);
+          if (timeoutId) clearTimeout(timeoutId);
           pct = 100;
           renderSlowUi();
-          setTimeout(() => {
-            const ov = $('slowOpOverlay');
-            if (ov) {
-              ov.classList.add('hidden');
-              ov.classList.remove('flex');
-            }
-          }, 220);
-        }
-      });
+          setTimeout(hideSlowOverlay, 200);
+        });
     }
 
-    function initAdmin() {
-      setBootProgress(15, 'Memuatkan konfigurasi staf...');
-      currentStaffEmail = (localStorage.getItem('statufl_staff_name') || '').trim();
-      renderStaffDisplay();
-      setBootProgress(30, 'Menyediakan sambungan Google Sheet...');
-      getGsheetWebhookUrl();
-      setBootProgress(45, 'Menyambung ke pangkalan data...');
-      fetchUnits(0, true);
-      subscribeRealtime();
+    let authListenerAttached = false;
+    let currentAuthUserId = null;
+
+    function hideBootOverlayImmediate() {
+      const ov = $('bootOverlay');
+      if (ov) {
+        ov.classList.add('hidden', 'opacity-0', 'pointer-events-none');
+      }
+    }
+
+    function showLoginScreen() {
+      hideBootOverlayImmediate();
+      currentAuthUserId = null;
+      const promptModal = $('staffPromptModal');
+      if (promptModal) {
+        promptModal.classList.add('hidden');
+        promptModal.classList.remove('flex');
+      }
+      $('adminView')?.classList.add('hidden');
+      $('loginView')?.classList.remove('hidden');
+    }
+
+    async function handleSession(session) {
+      if (session && session.user) {
+        currentAuthUserId = session.user.id;
+        const savedName = (localStorage.getItem('statufl_staff_name') || '').trim();
+        currentStaffEmail = savedName || (session.user.email || '').trim();
+        renderStaffDisplay();
+        $('loginView')?.classList.add('hidden');
+        $('adminView')?.classList.remove('hidden');
+        setBootProgress(45, 'Menyambung ke pangkalan data...');
+        await fetchUnits(0, true);
+        subscribeRealtime();
+      } else {
+        showLoginScreen();
+      }
+    }
+
+    async function initAuth() {
+      setBootProgress(15, 'Menyemak sesi log masuk...');
+      if (!authListenerAttached) {
+        authListenerAttached = true;
+        db.auth.onAuthStateChange((_event, session) => {
+          handleSession(session);
+        });
+      }
+      setBootProgress(30, 'Mengesahkan kelayakan staf...');
+      try {
+        const { data: { session }, error } = await db.auth.getSession();
+        if (error) {
+          showLoginScreen();
+          return;
+        }
+        await handleSession(session);
+      } catch (_err) {
+        showLoginScreen();
+      }
+    }
+
+    $('loginForm')?.addEventListener('submit', async e => {
+      e.preventDefault();
+      $('loginError')?.classList.add('hidden');
+      const btn = $('loginBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Sedang log masuk...';
+      }
+
+      const { error } = await db.auth.signInWithPassword({
+        email: ($('email')?.value || '').trim(),
+        password: $('password')?.value || ''
+      });
+
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Log Masuk';
+      }
+
+      if (error) {
+        const errEl = $('loginError');
+        if (errEl) {
+          errEl.textContent = 'Log masuk gagal: ' + error.message;
+          errEl.classList.remove('hidden');
+        }
+      }
+    });
+
+    async function logout() {
+      hasPromptedStaffThisSession = false;
+      await db.auth.signOut();
+      showLoginScreen();
     }
 
     // DATA FETCHING & REALTIME (with auto-retry & clear error diagnostics)
@@ -915,13 +1053,13 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1"><i class="fa-solid fa-pills mr-1"></i>Inden Drip</label>
-              <select data-field="drip" class="w-full px-2.5 py-2 rounded-xl border-2 text-xs font-bold outline-none transition-colors ${getSelectColor('drip', u.drip)}">
+              <select data-field="drip" class="w-full px-2.5 py-2 rounded-xl border-2 text-xs font-bold outline-none  ${getSelectColor('drip', u.drip)}">
                 ${STATUS_OPTIONS.map(opt => `<option value="${opt.value}" ${u.drip === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1"><i class="fa-solid fa-syringe mr-1"></i>Bukan Ubat</label>
-              <select data-field="bukan_ubat" class="w-full px-2.5 py-2 rounded-xl border-2 text-xs font-bold outline-none transition-colors ${getSelectColor('bukan_ubat', u.bukan_ubat)}">
+              <select data-field="bukan_ubat" class="w-full px-2.5 py-2 rounded-xl border-2 text-xs font-bold outline-none  ${getSelectColor('bukan_ubat', u.bukan_ubat)}">
                 ${STATUS_OPTIONS.map(opt => `<option value="${opt.value}" ${u.bukan_ubat === opt.value ? 'selected' : ''}>${opt.label}</option>`).join('')}
               </select>
             </div>
@@ -941,7 +1079,7 @@
 
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Perlu Troli?</label>
-              <select data-field="perlu_troli" class="w-full h-8 px-2 rounded-lg border-2 text-xs font-bold outline-none transition-colors ${getSelectColor('perlu_troli', u.perlu_troli)}">
+              <select data-field="perlu_troli" class="w-full h-8 px-2 rounded-lg border-2 text-xs font-bold outline-none  ${getSelectColor('perlu_troli', u.perlu_troli)}">
                 <option value="No" ${String(u.perlu_troli).toLowerCase() !== 'yes' ? 'selected' : ''}>Tidak</option>
                 <option value="Yes" ${String(u.perlu_troli).toLowerCase() === 'yes' ? 'selected' : ''}>Ya</option>
               </select>
@@ -949,7 +1087,7 @@
 
             <div>
               <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Keutamaan</label>
-              <select data-field="urgency" class="w-full h-8 px-2 rounded-lg border-2 text-xs font-bold outline-none transition-colors ${getSelectColor('urgency', urgencyVal)}">
+              <select data-field="urgency" class="w-full h-8 px-2 rounded-lg border-2 text-xs font-bold outline-none  ${getSelectColor('urgency', urgencyVal)}">
                 <option value="normal" ${urgencyVal === 'normal' ? 'selected' : ''}>Normal</option>
                 <option value="high" ${urgencyVal === 'high' ? 'selected' : ''}>Tinggi</option>
                 <option value="direct" ${urgencyVal === 'direct' ? 'selected' : ''}>Keluaran Terus</option>
@@ -1041,8 +1179,8 @@
       if (e.target.matches('select[data-field]')) {
         const field = e.target.dataset.field;
         const baseClasses = (field === 'drip' || field === 'bukan_ubat')
-          ? 'w-full px-2.5 py-2 rounded-xl border-2 text-xs font-bold outline-none transition-colors'
-          : 'w-full h-8 px-2 rounded-lg border-2 text-xs font-bold outline-none transition-colors';
+          ? 'w-full px-2.5 py-2 rounded-xl border-2 text-xs font-bold outline-none '
+          : 'w-full h-8 px-2 rounded-lg border-2 text-xs font-bold outline-none ';
         e.target.className = `${baseClasses} ${getSelectColor(field, e.target.value)}`;
         updateCardStyle(card);
       }
@@ -1234,31 +1372,41 @@
           updated_at: nowIso
         };
 
-        const { error } = await runWithSlowProgress(
-          `Menyimpan status ${unitCode}...`,
-          () => db.from('unit_status').update(updatedFields).eq('unit', unitCode)
-        );
+        try {
+          const { error } = await runWithSlowProgress(
+            `Menyimpan status ${unitCode}...`,
+            () => db.from('unit_status').update(updatedFields).eq('unit', unitCode)
+          );
 
-        saveBtn.disabled = false;
+          if (error) {
+            showToast(`Gagal simpan ${unitCode}: ${error.message}`, true);
+            saveBtn.querySelector('span').textContent = 'Cuba Lagi';
+          } else {
+            const idx = units.findIndex(u => u.unit === unitCode);
+            if (idx !== -1) {
+              units[idx] = { ...units[idx], ...updatedFields };
+            }
+            updateCounts();
+            const btnSpan = saveBtn.querySelector('span');
+            if (btnSpan) btnSpan.textContent = 'Simpan Perubahan';
+            saveBtn.classList.remove('bg-brand-600', 'ring-2', 'ring-brand-500/40');
+            saveBtn.classList.add('bg-slate-900', 'dark:bg-slate-800');
+            updateCardStyle(card);
+            showToast(`${unitCode} berjaya dikemas kini!`);
 
-        if (error) {
-          showToast(`Gagal simpan ${unitCode}: ${error.message}`, true);
-          saveBtn.querySelector('span').textContent = 'Cuba Lagi';
-        } else {
-          const idx = units.findIndex(u => u.unit === unitCode);
-          if (idx !== -1) {
-            units[idx] = { ...units[idx], ...updatedFields };
+            await logActivity({
+              action_type: 'UPDATE_STATUS',
+              unit: unitCode,
+              ...updatedFields,
+              details: buildChangeDetails(prevSnapshot, updatedFields)
+            });
           }
-          updateCounts();
-          renderUnits();
-          showToast(`${unitCode} berjaya dikemas kini!`);
-
-          await logActivity({
-            action_type: 'UPDATE_STATUS',
-            unit: unitCode,
-            ...updatedFields,
-            details: buildChangeDetails(prevSnapshot, updatedFields)
-          });
+        } catch (err) {
+          hideSlowOverlay();
+          showToast(`Gagal simpan ${unitCode}: ${err?.message || 'Ralat tidak diketahui'}`, true);
+          saveBtn.querySelector('span').textContent = 'Cuba Lagi';
+        } finally {
+          saveBtn.disabled = false;
         }
       }
     });
@@ -1649,7 +1797,7 @@
       showToast(`Log aktif sebagai: ${val}`);
     });
 
-    initAdmin();
+    initAuth();
   </script>
 </body>
 </html>
