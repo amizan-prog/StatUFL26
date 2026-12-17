@@ -284,6 +284,26 @@ h3 {
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body class="min-h-screen antialiased flex flex-col pb-12 selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-contrast)] titlebar-hidden">
+  <!-- STARTUP BOOTING OVERLAY (BY % — APPEARS ONLY IF STARTUP > 3s) -->
+  <div id="bootOverlay" class="hidden fixed inset-0 z-[90] items-center justify-center bg-slate-950/90 text-white backdrop-blur-md transition-opacity duration-300 p-6" role="status" aria-live="polite">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-[var(--color-primary)] text-white flex items-center justify-center shadow-lg shrink-0">
+          <i class="fa-solid fa-square-poll-vertical text-xl animate-pulse"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-base font-bold text-white">STATUFL Farmasi</h2>
+          <p id="bootStatusText" class="text-xs text-slate-400 truncate">Memuatkan papan pemuka...</p>
+        </div>
+        <span id="bootPercentText" class="font-mono text-lg font-extrabold text-violet-400 shrink-0">0%</span>
+      </div>
+
+      <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden">
+        <div id="bootProgressBar" class="h-full bg-[var(--color-primary)] transition-[width] duration-75 ease-out" style="width: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
   <nav class="bg-[var(--color-surface)]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 shrink-0">
@@ -1649,13 +1669,103 @@ function status(v) {
       });
     }
 
+    // =========================================================================
+    // STARTUP BOOTING ANIMATION (BY % — SHOWS ONLY IF STARTUP > 3s)
+    // =========================================================================
+    let bootCompleted = false;
+    let bootOverlayVisible = false;
+    let bootCurrentPct = 0;
+    let bootTargetPct = 0;
+    let bootRafId = null;
+    let bootShowTimer = null;
+    let bootFallbackTimer = null;
+
+    function updateBootLabel(label) {
+      const el = $('bootStatusText');
+      if (el && label) el.textContent = label;
+    }
+
+    function stepBootBar() {
+      const diff = bootTargetPct - bootCurrentPct;
+      if (Math.abs(diff) < 0.8) {
+        bootCurrentPct = bootTargetPct;
+      } else {
+        bootCurrentPct += diff * 0.45;
+      }
+      const shown = Math.round(bootCurrentPct);
+      if ($('bootPercentText')) $('bootPercentText').textContent = `${shown}%`;
+      if ($('bootProgressBar')) $('bootProgressBar').style.width = `${bootCurrentPct}%`;
+
+      if (bootCurrentPct < bootTargetPct) {
+        bootRafId = requestAnimationFrame(stepBootBar);
+      } else {
+        bootRafId = null;
+        if (bootCompleted && bootOverlayVisible) {
+          setTimeout(() => {
+            const ov = $('bootOverlay');
+            if (ov) {
+              ov.classList.add('opacity-0', 'pointer-events-none');
+              setTimeout(() => {
+                ov.classList.add('hidden');
+                ov.classList.remove('flex', 'opacity-0', 'pointer-events-none');
+              }, 200);
+            }
+          }, 100);
+        }
+      }
+    }
+
+    function setBootProgress(pct, label = null) {
+      bootTargetPct = Math.max(bootTargetPct, Math.min(100, Number(pct) || 0));
+      if (label) updateBootLabel(label);
+      if (bootOverlayVisible && !bootRafId) {
+        bootRafId = requestAnimationFrame(stepBootBar);
+      }
+    }
+
+    function startDelayedBootIndicator() {
+      if (bootCompleted || bootShowTimer) return;
+      bootShowTimer = setTimeout(() => {
+        if (bootCompleted) return;
+        bootOverlayVisible = true;
+        const ov = $('bootOverlay');
+        if (ov) {
+          ov.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+          ov.classList.add('flex');
+        }
+        updateBootLabel(lang === 'en' ? 'Connecting to server...' : 'Menyambung ke pelayan...');
+        setBootProgress(Math.max(bootTargetPct, 28));
+        if (!bootRafId) bootRafId = requestAnimationFrame(stepBootBar);
+      }, 3000);
+
+      // Safety fallback so overlay never hangs forever
+      bootFallbackTimer = setTimeout(() => {
+        if (!bootCompleted) finishBootIndicator(lang === 'en' ? 'Ready' : 'Sedia');
+      }, 20000);
+    }
+
+    function finishBootIndicator(label = null) {
+      if (bootCompleted) return;
+      bootCompleted = true;
+      clearTimeout(bootShowTimer);
+      clearTimeout(bootFallbackTimer);
+      if (bootOverlayVisible) {
+        setBootProgress(100, label || (lang === 'en' ? 'Ready' : 'Sedia'));
+      }
+    }
+
     async function refresh() {
-      if (!$('unitPickerModal')?.classList.contains('hidden')) return;
+      if (!$('unitPickerModal')?.classList.contains('hidden')) {
+        finishBootIndicator();
+        return;
+      }
       if (refreshBusy) return;
       refreshBusy = true;
       $('refreshIcon').classList.add('refreshing');
+      if (!bootCompleted) setBootProgress(45, lang === 'en' ? 'Loading unit statuses...' : 'Memuatkan status unit...');
       try {
         const incoming = await load();
+        if (!bootCompleted) setBootProgress(78, lang === 'en' ? 'Rendering dashboard...' : 'Menyusun papan pemuka...');
         const previousByUnit = new Map(data.map(u => [u.unit, u]));
         incoming.forEach(unit => {
           const previous = previousByUnit.get(unit.unit);
@@ -1695,7 +1805,10 @@ function status(v) {
         updateRelativeTime();
         const ok = SUPABASE_URL && !SUPABASE_URL.includes('PASTE_YOUR') && failedPolls === 0;
         $('connection').textContent = ok ? '● ' + T[lang].connected : '● ' + T[lang].noSheetConfig;
-      } catch (e) {} finally {
+        if (!bootCompleted) finishBootIndicator(lang === 'en' ? 'Ready' : 'Sedia');
+      } catch (e) {
+        if (!bootCompleted) finishBootIndicator(lang === 'en' ? 'Connection issue' : 'Sambungan terganggu');
+      } finally {
         refreshBusy = false;
         $('refreshIcon').classList.remove('refreshing');
       }
@@ -2634,6 +2747,7 @@ function status(v) {
       showFirstUnitPicker();
 
       if ($('unitPickerModal')?.classList.contains('hidden')) {
+        startDelayedBootIndicator();
         refresh();
       }
 
