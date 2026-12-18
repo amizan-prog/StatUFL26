@@ -567,7 +567,7 @@
     }) {
       try {
         const staff = currentStaffEmail || 'farmasi@ikn.gov.my';
-        const logPayload = {
+        const basePayload = {
           action_type,
           unit,
           unit_name,
@@ -580,19 +580,29 @@
           details,
           staff_email: staff
         };
-        if (currentAuthUserId) {
-          logPayload.user_id = currentAuthUserId;
-        }
 
-        const { error } = await db
+        const logPayload = currentAuthUserId
+          ? { ...basePayload, user_id: currentAuthUserId }
+          : { ...basePayload };
+
+        let { error } = await db
           .from('unit_activity_logs')
           .insert([logPayload]);
 
+        // Fallback: if unit_activity_logs table does not have a user_id column yet, retry without user_id
+        if (error && currentAuthUserId && /user_id|column|schema cache/i.test(error.message || '')) {
+          ({ error } = await db
+            .from('unit_activity_logs')
+            .insert([basePayload]));
+        }
+
         if (error) {
           console.warn('Log aktiviti tidak direkodkan:', error.message);
+          showToast('Log harian gagal direkodkan: ' + error.message, true);
         }
       } catch (err) {
         console.warn('Log aktiviti gagal:', err);
+        showToast('Log harian gagal direkodkan: ' + (err?.message || 'Ralat sambungan'), true);
       }
     }
 
@@ -1557,8 +1567,9 @@
 
     function openReportModal() {
       const modal = $('reportModal');
+      const todayIso = getTodayLocalIsoDate();
       if (!$('reportDate').value) {
-        $('reportDate').value = getTodayLocalIsoDate();
+        $('reportDate').value = todayIso;
       }
       modal.classList.remove('hidden');
       modal.classList.add('flex');
