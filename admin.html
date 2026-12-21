@@ -28,6 +28,495 @@
   <style>
     body { font-family: 'Inter', sans-serif; }
     h1, h2, h3 { font-family: 'Poppins', sans-serif; }
+
+    /* =====================================================================
+       KLIPPI FARMASI (CLIPPY-INSPIRED ANIMATED ASSISTANT & TUTORIAL LAYER)
+       ===================================================================== */
+    #klippiDock {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 22px;
+      pointer-events: none;
+    }
+
+    #klippiDock > * {
+      pointer-events: auto;
+    }
+
+    .klippi-avatar-btn {
+      position: relative;
+      width: 78px;
+      height: 104px;
+      padding: 0 0 14px;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.28));
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+    }
+
+    .klippi-avatar-btn:hover {
+      transform: scale(1.08) translateY(-3px);
+      filter: drop-shadow(0 14px 22px rgba(124, 58, 237, 0.35));
+    }
+
+    .klippi-avatar-btn:active {
+      transform: scale(0.95);
+    }
+
+    .klippi-avatar-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform-origin: 50% 80%;
+      animation: klippiFloat 3.4s ease-in-out infinite;
+    }
+
+    .klippi-shadow-oval {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 8px;
+      border-radius: 9999px;
+      background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0) 72%);
+      animation: klippiShadow 3.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .dark .klippi-shadow-oval {
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 72%);
+    }
+
+    /* Mood animations on the mascot wrapper */
+    .klippi-mood-idle .klippi-avatar-wrap {
+      animation: klippiFloat 3.4s ease-in-out infinite;
+    }
+
+    .klippi-mood-talk .klippi-avatar-wrap {
+      animation: klippiTalk 0.65s ease-in-out infinite;
+    }
+
+    .klippi-mood-happy .klippi-avatar-wrap {
+      animation: klippiJump 0.55s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+    }
+
+    .klippi-mood-think .klippi-avatar-wrap {
+      animation: klippiThink 2.2s ease-in-out infinite;
+    }
+
+    .klippi-mood-alert .klippi-avatar-wrap {
+      animation: klippiAlert 0.45s ease-in-out infinite;
+    }
+
+    .klippi-mood-sleep .klippi-avatar-wrap {
+      animation: klippiSleep 4.2s ease-in-out infinite;
+    }
+
+    /* Eyelid blink */
+    .klippi-eyelid {
+      transform-origin: center;
+      transition: ry 0.14s ease, cy 0.14s ease, opacity 0.14s ease;
+    }
+
+    .klippi-eyebrows {
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 50px 33px;
+    }
+
+    .klippi-mood-think .klippi-brow-left {
+      transform: translateY(-4px) rotate(-14deg);
+      transform-origin: 36px 27px;
+    }
+    .klippi-mood-think .klippi-brow-right {
+      transform: translateY(1px) rotate(6deg);
+      transform-origin: 64px 27px;
+    }
+
+    .klippi-mood-alert .klippi-brow-left {
+      transform: translateY(-5px) rotate(-10deg);
+      transform-origin: 36px 27px;
+    }
+    .klippi-mood-alert .klippi-brow-right {
+      transform: translateY(-5px) rotate(10deg);
+      transform-origin: 64px 27px;
+    }
+
+    .klippi-mood-happy .klippi-brow-left {
+      transform: translateY(-3px) rotate(-8deg);
+      transform-origin: 36px 27px;
+    }
+    .klippi-mood-happy .klippi-brow-right {
+      transform: translateY(-3px) rotate(8deg);
+      transform-origin: 64px 27px;
+    }
+
+    .klippi-mood-sleep .klippi-brow-left,
+    .klippi-mood-sleep .klippi-brow-right {
+      transform: translateY(3px);
+    }
+
+    /* Mood badges (Zzz, ?, sparkles, !) */
+    .klippi-fx {
+      position: absolute;
+      top: -6px;
+      right: -2px;
+      pointer-events: none;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .klippi-mood-sleep .klippi-fx-sleep,
+    .klippi-mood-think .klippi-fx-think,
+    .klippi-mood-happy .klippi-fx-happy,
+    .klippi-mood-alert .klippi-fx-alert {
+      opacity: 1;
+    }
+
+    .klippi-fx-sleep { animation: klippiZzz 1.9s ease-in-out infinite; color: #7c3aed; }
+    .dark .klippi-fx-sleep { color: #c4b5fd; }
+    .klippi-fx-think { animation: klippiBobFx 1.2s ease-in-out infinite; color: #f59e0b; }
+    .klippi-fx-happy { animation: klippiSparkle 0.9s ease-in-out infinite; color: #10b981; }
+    .klippi-fx-alert { animation: klippiPulseFx 0.55s ease-in-out infinite; color: #ef4444; }
+
+    /* Online / Idle Pulse dot on avatar corner */
+    .klippi-hint-chip {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 1px 7px;
+      border-radius: 9999px;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      background: #7c3aed;
+      color: #fff;
+      border: 1.5px solid #fff;
+      box-shadow: 0 3px 10px rgba(124, 58, 237, 0.35);
+    }
+
+    .dark .klippi-hint-chip {
+      border-color: #0f172a;
+    }
+
+    /* Classic Clippy speech bubble */
+    .klippi-bubble {
+      position: relative;
+      width: min(305px, calc(100vw - 36px));
+      border-radius: 18px;
+      background: #fffbeb;
+      color: #1e293b;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.22), 0 4px 10px rgba(245, 158, 11, 0.14);
+      padding: 13px 14px 12px;
+      transform-origin: bottom right;
+      animation: klippiPopIn 0.28s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+    }
+
+    .dark .klippi-bubble {
+      background: #1e293b;
+      color: #f1f5f9;
+      border-color: #fbbf24;
+      box-shadow: 0 20px 42px rgba(0, 0, 0, 0.52);
+    }
+
+    .klippi-bubble::after {
+      content: '';
+      position: absolute;
+      bottom: -10px;
+      right: 26px;
+      width: 16px;
+      height: 16px;
+      background: #fffbeb;
+      border-right: 2px solid #f59e0b;
+      border-bottom: 2px solid #f59e0b;
+      transform: rotate(45deg);
+    }
+
+    .dark .klippi-bubble::after {
+      background: #1e293b;
+      border-right-color: #fbbf24;
+      border-bottom-color: #fbbf24;
+    }
+
+    .klippi-bubble.is-closing {
+      animation: klippiPopOut 0.18s ease forwards;
+    }
+
+    /* Tutorial backdrop & spotlight cutout */
+    #klippiTutorialLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      pointer-events: auto;
+    }
+
+    #klippiSpotlight {
+      position: fixed;
+      border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.72), 0 0 0 3px #fbbf24, 0 0 28px rgba(251, 191, 36, 0.65);
+      pointer-events: none;
+      transition:
+        top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.35s ease;
+    }
+
+    #klippiSpotlight::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 20px;
+      border: 2px dashed rgba(251, 191, 36, 0.85);
+      animation: klippiSpotPulse 1.5s ease-in-out infinite;
+    }
+
+    #klippiSpotlight.is-centered {
+      box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.78);
+    }
+    #klippiSpotlight.is-centered::after {
+      display: none;
+    }
+
+    /* Animated virtual pointer cursor inside tutorial */
+    #klippiCursor {
+      position: fixed;
+      width: 34px;
+      height: 34px;
+      pointer-events: none;
+      z-index: 73;
+      transition:
+        top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease;
+    }
+
+    .klippi-cursor-ripple {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      border: 2.5px solid #fbbf24;
+      transform: translate(-45%, -45%) scale(0.4);
+      opacity: 0;
+      animation: klippiCursorRipple 1.6s ease-out infinite;
+    }
+
+    .klippi-cursor-arrow {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+      animation: klippiCursorTap 1.6s ease-in-out infinite;
+    }
+
+    /* Flying assistant + tutorial dialog card */
+    #klippiGuideBox {
+      position: fixed;
+      z-index: 74;
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      max-width: min(410px, calc(100vw - 24px));
+      transition:
+        top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        left 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #klippiGuideBox.is-flipped {
+      flex-direction: row-reverse;
+    }
+
+    #klippiGuideCard {
+      flex: 1;
+      min-width: 0;
+      border-radius: 18px;
+      background: #fffbeb;
+      color: #1e293b;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.4);
+      padding: 14px 16px;
+      animation: klippiPopIn 0.25s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    .dark #klippiGuideCard {
+      background: #0f172a;
+      color: #f8fafc;
+      border-color: #fbbf24;
+    }
+
+    #klippiGuideMascot {
+      width: 68px;
+      height: 82px;
+      flex-shrink: 0;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+    }
+
+    /* Tutorial Picker Modal */
+    #klippiMenuModal {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+    }
+
+    #klippiMenuModal.hidden {
+      display: none !important;
+    }
+
+    .klippi-menu-card {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      overflow: hidden;
+      border-radius: 22px;
+      background: #fff;
+      border: 2px solid #f59e0b;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.42);
+      animation: klippiPopIn 0.26s cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    #klippiMenuList {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .dark .klippi-menu-card {
+      background: #0f172a;
+      border-color: #fbbf24;
+    }
+
+    @keyframes klippiFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-7px) rotate(1.5deg); }
+    }
+
+    @keyframes klippiShadow {
+      0%, 100% { transform: translateX(-50%) scaleX(1); opacity: 0.7; }
+      50% { transform: translateX(-50%) scaleX(0.76); opacity: 0.42; }
+    }
+
+    @keyframes klippiTalk {
+      0%, 100% { transform: translateY(0px) rotate(-2deg) scale(1); }
+      30% { transform: translateY(-6px) rotate(3deg) scale(1.04, 0.97); }
+      65% { transform: translateY(-2px) rotate(-3deg) scale(0.98, 1.03); }
+    }
+
+    @keyframes klippiJump {
+      0%, 100% { transform: translateY(0px) scale(1.06, 0.92); }
+      45% { transform: translateY(-16px) scale(0.94, 1.08) rotate(5deg); }
+      70% { transform: translateY(-8px) scale(1.02, 0.98) rotate(-4deg); }
+    }
+
+    @keyframes klippiThink {
+      0%, 100% { transform: rotate(-6deg) translateY(0px); }
+      50% { transform: rotate(5deg) translateY(-4px); }
+    }
+
+    @keyframes klippiAlert {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      25% { transform: translateX(-4px) rotate(-6deg) scale(1.05); }
+      75% { transform: translateX(4px) rotate(6deg) scale(1.05); }
+    }
+
+    @keyframes klippiSleep {
+      0%, 100% { transform: rotate(-8deg) translateY(3px) scale(1, 0.97); }
+      50% { transform: rotate(-11deg) translateY(6px) scale(1.03, 0.94); }
+    }
+
+    @keyframes klippiPopIn {
+      0% { opacity: 0; transform: scale(0.76) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes klippiPopOut {
+      0% { opacity: 1; transform: scale(1) translateY(0); }
+      100% { opacity: 0; transform: scale(0.84) translateY(8px); }
+    }
+
+    @keyframes klippiZzz {
+      0% { transform: translate(0, 4px) scale(0.8); opacity: 0; }
+      40% { opacity: 1; }
+      100% { transform: translate(10px, -16px) scale(1.15); opacity: 0; }
+    }
+
+    @keyframes klippiBobFx {
+      0%, 100% { transform: translateY(0) rotate(-8deg); }
+      50% { transform: translateY(-5px) rotate(10deg); }
+    }
+
+    @keyframes klippiSparkle {
+      0%, 100% { transform: scale(0.85) rotate(0deg); }
+      50% { transform: scale(1.25) rotate(18deg); }
+    }
+
+    @keyframes klippiPulseFx {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.3); }
+    }
+
+    @keyframes klippiSpotPulse {
+      0%, 100% { opacity: 0.95; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.018); }
+    }
+
+    @keyframes klippiCursorTap {
+      0%, 60%, 100% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(-2px, -3px) scale(0.88); }
+    }
+
+    @keyframes klippiCursorRipple {
+      0% { transform: translate(-40%, -40%) scale(0.25); opacity: 0.95; }
+      70% { transform: translate(-40%, -40%) scale(1.9); opacity: 0; }
+      100% { transform: translate(-40%, -40%) scale(1.9); opacity: 0; }
+    }
+
+    @media (max-width: 639px) {
+      #klippiDock {
+        right: 12px;
+        bottom: 12px;
+      }
+      .klippi-avatar-btn {
+        width: 66px;
+        height: 90px;
+      }
+      #klippiGuideBox {
+        flex-direction: column-reverse !important;
+        align-items: flex-end;
+        max-width: calc(100vw - 20px);
+      }
+      #klippiGuideMascot {
+        width: 54px;
+        height: 64px;
+      }
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
@@ -170,19 +659,19 @@
             <i class="fa-solid fa-tv mr-1.5 text-brand-600"></i><span class="hidden sm:inline">Buka Paparan</span>
           </a>
 
-          <button type="button" onclick="openReportModal()"
+          <button id="btnReport" type="button" onclick="openReportModal()"
             class="px-3 py-2 rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950/70 dark:text-violet-300 hover:opacity-90 text-xs font-semibold"
             title="Lihat log aktiviti harian dan eksport laporan ke CSV atau Google Sheet">
             <i class="fa-solid fa-file-excel mr-1.5"></i><span class="hidden sm:inline">Laporan &amp; Eksport</span>
           </button>
 
-          <button type="button" onclick="toggleSettingsDrawer()"
+          <button id="btnSettings" type="button" onclick="toggleSettingsDrawer()"
             class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold"
             title="Tetapan integrasi Whatsauto &amp; Google Apps Script">
             <i class="fa-solid fa-lock mr-1.5 text-slate-500 dark:text-slate-400"></i><span class="hidden sm:inline">Tetapan</span>
           </button>
 
-          <button type="button" onclick="toggleTheme()"
+          <button id="btnTheme" type="button" onclick="toggleTheme()"
             class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs" aria-label="Toggle dark mode">
             <i class="fa-solid fa-circle-half-stroke"></i>
           </button>
@@ -376,9 +865,164 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white dark:bg-emerald-700 text-xs font-semibold shadow-2xl">
+  <div id="toast" class="fixed bottom-5 left-5 z-[80] max-w-[calc(100vw-6.5rem)] hidden items-center gap-2.5 px-4 py-3 rounded-xl bg-slate-900 text-white dark:bg-emerald-700 text-xs font-semibold shadow-2xl">
     <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
     <span id="toastMsg">Disimpan</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- KLIPPI FARMASI: CLIPPY-INSPIRED ANIMATED ASSISTANT                    -->
+  <!-- ===================================================================== -->
+  <div id="klippiDock" class="hidden klippi-mood-idle" aria-live="polite">
+    <!-- Speech Bubble Dialog Box -->
+    <div id="klippiBubble" class="klippi-bubble hidden" role="dialog" aria-label="Tip daripada Klippi">
+      <div class="flex items-start justify-between gap-2 mb-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-400 text-slate-900 text-[10px] font-black shrink-0">📎</span>
+          <span id="klippiBubbleTitle" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700 dark:text-amber-300 truncate">Klippi Farmasi</span>
+        </div>
+        <button type="button" id="klippiBubbleClose" title="Tutup buih"
+          class="w-5 h-5 rounded-md hover:bg-amber-200/70 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 flex items-center justify-center text-[11px] shrink-0">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p id="klippiBubbleText" class="text-xs leading-relaxed font-medium text-slate-700 dark:text-slate-200"></p>
+      <div class="mt-2.5 pt-2 border-t border-amber-200/90 dark:border-slate-700 flex flex-wrap items-center gap-1.5">
+        <button type="button" id="klippiBubbleTutorialBtn"
+          class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition flex items-center gap-1">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Tutorial</span>
+        </button>
+        <button type="button" id="klippiBubbleNextTipBtn"
+          class="px-2.5 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-amber-200 text-[11px] font-bold transition">
+          Tip Lain 😜
+        </button>
+        <button type="button" id="klippiBubbleOkBtn"
+          class="ml-auto px-2 py-1.5 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white transition">
+          OK
+        </button>
+      </div>
+    </div>
+
+    <!-- Avatar Button + Hide Toggle -->
+    <div class="relative flex items-end gap-1">
+      <button type="button" id="klippiMinimizeBtn" title="Sorok Klippi sekejap"
+        class="hidden sm:flex w-5 h-5 mb-2 rounded-full bg-white/90 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-400 hover:text-slate-700 dark:hover:text-white items-center justify-center text-[9px] shadow-sm transition">
+        <i class="fa-solid fa-minus"></i>
+      </button>
+
+      <button type="button" id="klippiAvatarBtn" class="klippi-avatar-btn"
+        title="Klik Klippi untuk tutorial beranimasi!">
+        <span class="klippi-shadow-oval"></span>
+        <span class="klippi-fx klippi-fx-sleep">Zzz</span>
+        <span class="klippi-fx klippi-fx-think">?</span>
+        <span class="klippi-fx klippi-fx-happy">✨</span>
+        <span class="klippi-fx klippi-fx-alert">!</span>
+        <span id="klippiDockMascotHost" class="klippi-avatar-wrap"></span>
+        <span class="klippi-hint-chip">KLIK SAYA</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Minimized Klippi Restore Pill -->
+  <button type="button" id="klippiRestorePill"
+    class="hidden fixed bottom-5 right-5 z-[45] px-3 py-2 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-xs shadow-xl border-2 border-white dark:border-slate-900 flex items-center gap-1.5 transition hover:scale-105"
+    title="Panggil balik Klippi">
+    <span>📎</span>
+    <span>Klippi</span>
+  </button>
+
+  <!-- KLIPPI TUTORIAL PICKER MENU -->
+  <div id="klippiMenuModal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="klippiMenuHeading">
+    <div class="klippi-menu-card">
+      <div class="px-5 py-3.5 shrink-0 bg-gradient-to-r from-amber-50 via-amber-100/70 to-violet-50 dark:from-slate-800 dark:via-slate-800 dark:to-violet-950/50 border-b border-amber-200 dark:border-slate-700 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="klippiMenuMascotHost" class="w-11 h-[52px] shrink-0 klippi-mood-happy">
+            <span class="klippi-avatar-wrap"></span>
+          </div>
+          <div class="min-w-0">
+            <h3 id="klippiMenuHeading" class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">Hai! Nak belajar apa?</h3>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Pilih tutorial beranimasi — saya terbang tunjuk satu-satu!</p>
+          </div>
+        </div>
+        <button type="button" id="klippiMenuCloseBtn"
+          class="w-8 h-8 rounded-xl bg-white/80 dark:bg-slate-900/70 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-300 flex items-center justify-center shrink-0 transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div id="klippiMenuList" class="p-3.5 space-y-2"></div>
+
+      <div class="px-5 py-3 shrink-0 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500 dark:text-slate-400">Tip: Klippi muncul bila dashboard <strong>idle</strong>.</span>
+        <button type="button" id="klippiRandomJokeBtn"
+          class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-amber-900 dark:text-amber-200 text-[11px] font-bold transition">
+          Lawak Rawak 😂
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KLIPPI ANIMATED TUTORIAL OVERLAY LAYER -->
+  <div id="klippiTutorialLayer" class="hidden" role="dialog" aria-modal="true" aria-label="Tutorial Beranimasi Klippi">
+    <!-- Spotlight cutout -->
+    <div id="klippiSpotlight" class="is-centered" style="top:50%;left:50%;width:0;height:0;"></div>
+
+    <!-- Animated virtual mouse pointer -->
+    <div id="klippiCursor" class="opacity-0" style="top:50%;left:50%;">
+      <span class="klippi-cursor-ripple"></span>
+      <svg class="klippi-cursor-arrow" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M4 3L23 13.2L14.5 15.8L11.2 24.5L4 3Z" fill="#ffffff" stroke="#0f172a" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    </div>
+
+    <!-- Flying Assistant + Interactive Step Bubble -->
+    <div id="klippiGuideBox" class="klippi-mood-talk" style="top:20%;left:20%;">
+      <div id="klippiGuideMascot">
+        <div id="klippiGuideMascotHost" class="klippi-avatar-wrap relative"></div>
+      </div>
+
+      <div id="klippiGuideCard">
+        <div class="flex items-start justify-between gap-2 mb-1">
+          <div class="min-w-0">
+            <span id="klippiStepBadge" class="inline-block px-2 py-0.5 rounded-full bg-amber-400/90 text-slate-900 text-[10px] font-extrabold uppercase tracking-wider mb-1">Langkah 1 / 1</span>
+            <h4 id="klippiStepTitle" class="text-sm font-extrabold text-slate-900 dark:text-white leading-snug"></h4>
+          </div>
+          <button type="button" id="klippiTutCloseBtn" title="Tutup tutorial (Esc)"
+            class="w-7 h-7 rounded-lg hover:bg-amber-200/70 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center text-xs shrink-0 transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <p id="klippiStepBody" class="text-xs leading-relaxed text-slate-700 dark:text-slate-300 mt-1"></p>
+
+        <!-- Optional Live Preview Box (e.g., Allstat Message Preview) -->
+        <div id="klippiStepPreview" class="hidden mt-2.5 p-2.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-[10px] leading-relaxed whitespace-pre-wrap max-h-36 overflow-y-auto border border-emerald-500/40"></div>
+
+        <!-- Step Progress Dots -->
+        <div class="w-full h-1.5 rounded-full bg-amber-200/70 dark:bg-slate-800 overflow-hidden mt-3">
+          <div id="klippiStepProgress" class="h-full bg-brand-600 transition-[width] duration-300" style="width: 25%;"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <button type="button" id="klippiTutMenuBtn"
+            class="text-[11px] font-semibold text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-amber-300 transition">
+            <i class="fa-solid fa-list mr-1"></i>Menu
+          </button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="klippiTutPrevBtn"
+              class="px-2.5 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-bold transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <i class="fa-solid fa-arrow-left mr-1"></i>Sebelum
+            </button>
+            <button type="button" id="klippiTutNextBtn"
+              class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold shadow-sm transition">
+              Seterusnya <i class="fa-solid fa-arrow-right ml-1"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -762,6 +1406,7 @@
       }
       $('adminView')?.classList.add('hidden');
       $('loginView')?.classList.remove('hidden');
+      if (typeof window.klippiSetEnabled === 'function') window.klippiSetEnabled(false);
     }
 
     async function handleSession(session) {
@@ -772,6 +1417,7 @@
         renderStaffDisplay();
         $('loginView')?.classList.add('hidden');
         $('adminView')?.classList.remove('hidden');
+        if (typeof window.klippiSetEnabled === 'function') window.klippiSetEnabled(true);
         setBootProgress(45, 'Menyambung ke pangkalan data...');
         await fetchUnits(0, true);
         subscribeRealtime();
@@ -1354,6 +2000,9 @@
           updateCounts();
           renderUnits();
           showToast(`Unit baharu ${newCode} berjaya disimpan!`);
+          if (typeof window.klippiCelebrate === 'function') {
+            window.klippiCelebrate('Unit Baharu! 🎉', `Mantap! ${newCode} dah selamat masuk dalam sistem. Satu lagi wad di bawah pengawasan saya!`);
+          }
 
           await logActivity({
             action_type: 'CREATE_UNIT',
@@ -1403,6 +2052,15 @@
             saveBtn.classList.add('bg-slate-900', 'dark:bg-slate-800');
             updateCardStyle(card);
             showToast(`${unitCode} berjaya dikemas kini!`);
+            if (typeof window.klippiCelebrate === 'function') {
+              const isReadyNow = drip === 'Inden Sedia Diambil' || bukan_ubat === 'Inden Sedia Diambil';
+              window.klippiCelebrate(
+                isReadyNow ? 'Sedia Diambil! 🟢' : 'Tersimpan! ✅',
+                isReadyNow
+                  ? `Terbaik! ${unitCode} dah Sedia Diambil — jangan lupa tekan Allstat bila dah cukup!`
+                  : `Status ${unitCode} dah selamat disimpan & direkod dalam log harian!`
+              );
+            }
 
             await logActivity({
               action_type: 'UPDATE_STATUS',
@@ -1540,10 +2198,16 @@
 
       if (sheetSynced) {
         showToast('Allstat dihantar & sel B2 Google Sheet telah dikemas kini!');
+        if (typeof window.klippiCelebrate === 'function') {
+          window.klippiCelebrate('Allstat Meluncur! 📢', 'Wuuuhuu! Siaran Allstat dah dihantar & sel B2 Google Sheet pun dah dikemas kini. Kerja cemerlang!');
+        }
       } else if (webhookUrl && sheetErrorMsg) {
         showToast(`Allstat dihantar, tetapi gagal kemas kini sel B2 Sheet: ${sheetErrorMsg}`, true);
       } else {
         showToast('Notifikasi Allstat dihantar! (Tetapkan URL Apps Script di Tetapan untuk sel B2 Sheet)');
+        if (typeof window.klippiCelebrate === 'function') {
+          window.klippiCelebrate('Allstat Dihantar! 📢', 'Notifikasi Allstat berjaya dihantar ke semua pengguna!');
+        }
       }
 
       await logActivity({
@@ -1806,7 +2470,944 @@
         modal.classList.remove('flex');
       }
       showToast(`Log aktif sebagai: ${val}`);
+      klippiGreet(val);
     });
+
+    // =========================================================================
+    // KLIPPI FARMASI: CLIPPY-INSPIRED ANIMATED ASSISTANT & TUTORIAL ENGINE
+    // =========================================================================
+    (function initKlippiModule() {
+      const IDLE_FIRST_MS = 12000;   // Pop bubble tooltip after 12s of no activity
+      const IDLE_CYCLE_MS = 18000;   // Re-pop another funny tip every 18s while idle
+
+      const dock = $('klippiDock');
+      const bubble = $('klippiBubble');
+      const bubbleTitle = $('klippiBubbleTitle');
+      const bubbleText = $('klippiBubbleText');
+      const restorePill = $('klippiRestorePill');
+      const menuModal = $('klippiMenuModal');
+      const menuList = $('klippiMenuList');
+      const tutLayer = $('klippiTutorialLayer');
+      const spotlight = $('klippiSpotlight');
+      const cursorEl = $('klippiCursor');
+      const guideBox = $('klippiGuideBox');
+      const guideCard = $('klippiGuideCard');
+      const stepBadge = $('klippiStepBadge');
+      const stepTitle = $('klippiStepTitle');
+      const stepBody = $('klippiStepBody');
+      const stepPreview = $('klippiStepPreview');
+      const stepProgress = $('klippiStepProgress');
+      const prevBtn = $('klippiTutPrevBtn');
+      const nextBtn = $('klippiTutNextBtn');
+
+      if (!dock) return;
+
+      // Build glossy Clippy-style paperclip SVG with unique gradient IDs
+      function buildClippySvg(prefix) {
+        return `
+        <svg viewBox="0 0 100 116" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="${prefix}_metal" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="30%" stop-color="#cbd5e1"/>
+              <stop offset="65%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#e2e8f0"/>
+            </linearGradient>
+            <linearGradient id="${prefix}_shine" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
+              <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.1"/>
+            </linearGradient>
+            <linearGradient id="${prefix}_pillA" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#a78bfa"/>
+              <stop offset="100%" stop-color="#6d28d9"/>
+            </linearGradient>
+          </defs>
+
+          <!-- Paperclip Wire Shadow/Outline -->
+          <path d="M31 66 V27 C31 11 71 11 71 27 V79 C71 103 27 103 27 79 V39 C27 25 57 25 57 39 V75 C57 86 41 86 41 75 V42"
+            fill="none" stroke="#1e293b" stroke-width="14.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Paperclip Metallic Body -->
+          <path d="M31 66 V27 C31 11 71 11 71 27 V79 C71 103 27 103 27 79 V39 C27 25 57 25 57 39 V75 C57 86 41 86 41 75 V42"
+            fill="none" stroke="url(#${prefix}_metal)" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Specular Highlight -->
+          <path d="M29.5 64 V27 C29.5 13 69 13 69 27 V77 C69 98 29 98 29 77 V39 C29 27 55 27 55 39 V74"
+            fill="none" stroke="url(#${prefix}_shine)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+
+          <!-- Cute Mini Pharmacy Capsule Charm on bottom curve -->
+          <g transform="translate(55, 86) rotate(-26)">
+            <rect x="-11" y="-5.5" width="22" height="11" rx="5.5" fill="#f8fafc" stroke="#1e293b" stroke-width="2"/>
+            <path d="M0 -5.5 H5.5 A5.5 5.5 0 0 1 5.5 5.5 H0 Z" fill="url(#${prefix}_pillA)"/>
+            <line x1="0" y1="-5" x2="0" y2="5" stroke="#1e293b" stroke-width="1.2"/>
+            <ellipse cx="-4.5" cy="-2" rx="3" ry="1.2" fill="#ffffff" opacity="0.9"/>
+          </g>
+
+          <!-- Expressive Eyebrows -->
+          <g class="klippi-eyebrows">
+            <path class="klippi-brow-left" d="M24 27 Q35 20 46 26" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+            <path class="klippi-brow-right" d="M54 26 Q65 20 76 27" fill="none" stroke="#1e293b" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- Left Googly Eye -->
+          <g class="klippi-eye">
+            <ellipse cx="36" cy="43" rx="11.5" ry="13.5" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+            <g class="klippi-pupil" data-cx="36" data-cy="43">
+              <circle cx="36" cy="43" r="5.3" fill="#0f172a"/>
+              <circle cx="38" cy="40.5" r="1.9" fill="#ffffff"/>
+            </g>
+            <ellipse class="klippi-eyelid" cx="36" cy="43" rx="10.8" ry="0" fill="#cbd5e1" opacity="0"/>
+          </g>
+
+          <!-- Right Googly Eye -->
+          <g class="klippi-eye">
+            <ellipse cx="64" cy="43" rx="11.5" ry="13.5" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+            <g class="klippi-pupil" data-cx="64" data-cy="43">
+              <circle cx="64" cy="43" r="5.3" fill="#0f172a"/>
+              <circle cx="66" cy="40.5" r="1.9" fill="#ffffff"/>
+            </g>
+            <ellipse class="klippi-eyelid" cx="64" cy="43" rx="10.8" ry="0" fill="#cbd5e1" opacity="0"/>
+          </g>
+
+          <!-- Cute Cheek Blush -->
+          <ellipse cx="26" cy="57" rx="4.2" ry="2.2" fill="#fb7185" opacity="0.45"/>
+          <ellipse cx="74" cy="57" rx="4.2" ry="2.2" fill="#fb7185" opacity="0.45"/>
+        </svg>`;
+      }
+
+      // Mount SVGs
+      const dockHost = $('klippiDockMascotHost');
+      const menuHost = $('klippiMenuMascotHost')?.querySelector('.klippi-avatar-wrap');
+      const guideHost = $('klippiGuideMascotHost');
+      if (dockHost) dockHost.innerHTML = buildClippySvg('kd');
+      if (menuHost) menuHost.innerHTML = buildClippySvg('km');
+      if (guideHost) guideHost.innerHTML = buildClippySvg('kg');
+
+      // Funny Clippy-meets-Malaysian-Pharmacy tip bank
+      const FUNNY_TIPS = [
+        { mood: 'think', title: 'Klippi Tengah Fikir', text: 'Nampak macam awak tengah merenung skrin... Tengah kira dos, atau tengah fikir nak makan apa tengah hari ni? Klik saya kalau nak tutorial!' },
+        { mood: 'talk', title: 'Ehem, Bos!', text: 'Saya perasan tetikus awak tak bergerak. Jangan risau, saya tak bagitahu ketua unit... janji awak tekan saya untuk tengok tip pantas 😎' },
+        { mood: 'sleep', title: 'Zzz... Eh!', text: 'Senyap je dashboard ni, hampir saya tertidur atas fail Excel! Kalau perlukan panduan Allstat atau kemas kini status, kejut saya ya.' },
+        { mood: 'talk', title: 'Klippi Pesan', text: 'Ingat! Bila dah tukar status Inden Drip atau Bukan Ubat, jangan lupa tekan "Simpan Perubahan". Kalau tak, nanti dia merajuk tak masuk log.' },
+        { mood: 'alert', title: 'Amaran Troli!', text: 'Fun fact: Troli farmasi suka hilang lebih pantas daripada pen di kaunter. Set "Perlu Troli? = Ya" supaya semua wad nampak!' },
+        { mood: 'think', title: 'Teka-teki Farmasi', text: 'Kenapa paperclip macam saya kerja kat Farmasi IKN? Sebab saya suka "mengikat" semua unit supaya sentiasa kemas! *ba-dum-tss* 🥁' },
+        { mood: 'talk', title: 'Tip Pantas Allstat', text: 'Malas nak taip satu-satu dekat WhatsApp? Butang hijau "Allstat" kumpulkan semua unit Sedia Diambil + troli secara automatik!' },
+        { mood: 'happy', title: 'Sihat ke?', text: 'Dah minum air masak? Mata dah rehat? Kalau syif malam silau sangat, tekan ikon separa bulan kat atas kanan untuk Mod Gelap! 🌙' },
+        { mood: 'think', title: 'Rahsia Nama Staf', text: 'Eh, kalau nak nama sendiri naik dalam Laporan & Eksport (bukan emel jabatan je), pastikan ruangan "Nama Staf" dekat bar atas dah diisi!' },
+        { mood: 'talk', title: 'Cari Cepat', text: 'Penat skrol 30+ kad wad? Taip je "W7A", "ICU" atau "IPC" dalam kotak carian. Laju macam kurier hantar parcel!' },
+        { mood: 'alert', title: 'Hati-hati Butang ×', text: 'Butang "×" dekat bucu kanan atas kad tu BUKAN untuk sorok kad... dia PADAM kekal dari database! Jangan tekan sambil menguap 😱' },
+        { mood: 'happy', title: 'Laporan Harian', text: 'Nak eksport log harian? Klik "Laporan & Eksport" kat atas — boleh muat turun CSV atau terus hantar ke Google Sheet!' },
+        { mood: 'talk', title: 'Bintang Misteri *', text: 'Nampak tanda bintang (*) kat butang "Simpan Perubahan *"? Itu maksudnya ada perubahan belum disimpan lagi. Simpan cepat!' },
+        { mood: 'think', title: 'Nostalgia 1997', text: 'Saya dulu tolong orang taip surat kat Windows 97. Sekarang saya dah naik pangkat jaga status inden farmasi. Hebat kan? 📎✨' },
+        { mood: 'talk', title: 'Keutamaan Tinggi', text: 'Kalau ada kes urgent, tukar dropdown "Keutamaan" kepada "Tinggi" atau "Keluaran Terus" — kad terus tukar bingkai MERAH menyala!' }
+      ];
+
+      // Interactive Animated Tutorials
+      const TUTORIALS = [
+        {
+          id: 'update-status',
+          icon: 'fa-solid fa-pills',
+          color: 'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300',
+          title: 'Cara Kemas Kini Status Unit',
+          desc: 'Tukar Drip, Bukan Ubat, troli, keutamaan & simpan ke pangkalan data.',
+          steps: [
+            {
+              target: '#unitsGrid [data-card]',
+              title: 'Ini Kad Status Unit!',
+              body: 'Setiap wad/unit ada satu kad sendiri. Saya guna kad pertama ni sebagai contoh selamat (tak ubah data sebenar pun, janji!).',
+              mood: 'happy',
+              showCursor: false
+            },
+            {
+              target: '#unitsGrid [data-card] [data-field="drip"]',
+              title: '1. Kemas Kini Inden Drip',
+              body: 'Klik dropdown "Inden Drip" untuk tukar status — contohnya "Baru Diterima", "Sedang Diproses", atau "Sedia Diambil" (bertukar hijau!).',
+              mood: 'talk',
+              showCursor: true
+            },
+            {
+              target: '#unitsGrid [data-card] [data-field="bukan_ubat"]',
+              title: '2. Kemas Kini Bukan Ubat',
+              body: 'Sama juga untuk "Bukan Ubat". Pilih status terkini — bila salah satu Sedia Diambil, lencana hijau SEDIA terus muncul kat atas kad!',
+              mood: 'talk',
+              showCursor: true
+            },
+            {
+              target: '#unitsGrid [data-card] [data-field="jumlah_troli"]',
+              title: '3. Tetapkan Kuantiti Troli',
+              body: 'Guna butang − / + atau taip terus bilangan troli. Angka ni akan masuk sekali dalam mesej Allstat nanti!',
+              mood: 'think',
+              showCursor: true,
+              pad: 14
+            },
+            {
+              target: '#unitsGrid [data-card] [data-field="perlu_troli"]',
+              title: '4. Tandakan "Perlu Troli?"',
+              body: 'Kalau stok troli dah kurang, tukar kepada "Ya". Unit tu akan disenaraikan bawah "Mohon HANTAR TROLI ke stor" bila siar Allstat!',
+              mood: 'alert',
+              showCursor: true
+            },
+            {
+              target: '#unitsGrid [data-card] [data-field="urgency"]',
+              title: '5. Keutamaan (Urgent / Direct)',
+              body: 'Ada kes segera? Pilih "Tinggi" atau "Keluaran Terus" — bingkai kad terus menyala MERAH supaya staf lain cepat perasan!',
+              mood: 'talk',
+              showCursor: true
+            },
+            {
+              target: '#unitsGrid [data-card] .save-btn',
+              title: '6. WAJIB Tekan Simpan Perubahan!',
+              body: 'Bila awak ubah apa-apa, butang ni bertukar ungu dengan tanda bintang (*). Tekan "Simpan Perubahan" untuk simpan ke Supabase & rekod log harian! 🎉',
+              mood: 'happy',
+              showCursor: true
+            }
+          ]
+        },
+        {
+          id: 'allstat',
+          icon: 'fa-solid fa-bullhorn',
+          color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300',
+          title: 'Cara Siaran Mesej Allstat',
+          desc: 'Hantar ringkasan notifikasi ke semua pengguna & sel B2 Whatsauto.',
+          steps: [
+            {
+              target: '#allstatBtn',
+              title: 'Ini Butang Ajaib Allstat! 📢',
+              body: 'Satu klik je — ia kumpulkan semua unit yang "Sedia Diambil", bilangan troli, dan unit yang perlu hantar troli secara automatik!',
+              mood: 'alert',
+              showCursor: true
+            },
+            {
+              target: '#allstatBtn',
+              title: 'Pratonton Mesej Allstat Langsung',
+              body: 'Bila awak tekan Allstat, dialog pengesahan akan keluar dengan mesej macam kat bawah ni (guna data semasa dashboard):',
+              mood: 'happy',
+              showCursor: false,
+              previewFn: () => {
+                try {
+                  return typeof buildAllstatMessage === 'function'
+                    ? buildAllstatMessage().body
+                    : 'Ringkasan Allstat akan dijana secara automatik.';
+                } catch (_) {
+                  return 'Ringkasan Allstat akan dijana secara automatik.';
+                }
+              }
+            },
+            {
+              target: '#btnSettings',
+              title: 'Segerak Ke Whatsauto (Sel B2)',
+              body: 'Selepas disahkan, mesej dihantar ke Supabase DAN sel B2 Google Sheet (Whatsauto) menggunakan URL Apps Script yang disimpan dalam menu Tetapan ini.',
+              mood: 'think',
+              showCursor: true
+            }
+          ]
+        },
+        {
+          id: 'manage-unit',
+          icon: 'fa-solid fa-square-plus',
+          color: 'bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300',
+          title: 'Cara Tambah & Padam Unit',
+          desc: 'Cipta kad wad baharu, edit nama unit, atau padam kad kekal.',
+          steps: [
+            {
+              target: '#unitsGrid [data-card] [data-add-card]',
+              title: 'Tambah Kad Unit Baharu (+)',
+              body: 'Klik ikon "+" di bucu kanan atas mana-mana kad. Satu kad draf baharu akan muncul di paling atas senarai untuk diisi!',
+              mood: 'happy',
+              showCursor: true
+            },
+            {
+              target: '#unitsGrid [data-card] [data-edit-title]',
+              title: 'Edit Nama / Kod Unit Terus',
+              body: 'Klik nama unit untuk sunting secara terus (tekan Enter untuk sahkan). Untuk kad baharu, klik kod unit berwarna gelap untuk masukkan kod wad!',
+              mood: 'talk',
+              showCursor: true
+            },
+            {
+              target: '#unitsGrid [data-card] [data-remove-card]',
+              title: 'Awas! Butang Padam Kekal (×)',
+              body: 'Klik "×" akan memadam unit tersebut secara KEKAL dari Supabase (lepas awak sahkan popup amaran). Guna dengan berhati-hati ya! 😅',
+              mood: 'alert',
+              showCursor: true
+            }
+          ]
+        },
+        {
+          id: 'reports',
+          icon: 'fa-solid fa-file-excel',
+          color: 'bg-purple-100 text-purple-700 dark:bg-purple-950/70 dark:text-purple-300',
+          title: 'Laporan & Eksport (CSV / Sheet)',
+          desc: 'Semak log aktiviti harian, muat turun CSV atau hantar ke Google Sheet.',
+          steps: [
+            {
+              target: '#btnReport',
+              title: 'Buka Laporan & Log Harian',
+              body: 'Klik butang ini untuk lihat semua tindakan staf mengikut tarikh — termasuk KPI, senarai perubahan Drip/Bukan Ubat, muat turun CSV & eksport Google Sheet!',
+              mood: 'talk',
+              showCursor: true
+            },
+            {
+              target: '#staffNameInput',
+              title: 'Jangan Lupa Nama Staf!',
+              body: 'Pastikan nama staf diisi kat ruangan ni supaya setiap kemas kini, padam unit & siaran Allstat dalam log ada nama awak (bukan misteri!).',
+              mood: 'think',
+              showCursor: true
+            }
+          ]
+        },
+        {
+          id: 'search-filter',
+          icon: 'fa-solid fa-magnifying-glass',
+          color: 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300',
+          title: 'Carian, Tapis & Mod Gelap',
+          desc: 'Cari wad sepantas kilat, tapis status penting & jaga mata syif malam.',
+          steps: [
+            {
+              target: '#searchInput',
+              title: 'Kotak Carian Pantas',
+              body: 'Taip kod wad atau sebahagian nama unit (cth: W5A, ICU, IPC) untuk tapis senarai kad serta-merta.',
+              mood: 'talk',
+              showCursor: true
+            },
+            {
+              target: '#filterGroup',
+              title: 'Butang Penapis Status',
+              body: 'Klik "Aktif / Diproses", "Sedia Diambil", atau "Perlu Troli" untuk fokus pada unit yang penting je. Klik "Semua" untuk reset!',
+              mood: 'happy',
+              showCursor: true
+            },
+            {
+              target: '#btnTheme',
+              title: 'Mod Cerah / Gelap 🌙',
+              body: 'Bekerja syif malam? Klik butang ini untuk tukar tema gelap supaya mata tak silau tengok skrin!',
+              mood: 'happy',
+              showCursor: true
+            }
+          ]
+        },
+        {
+          id: 'settings',
+          icon: 'fa-solid fa-sliders',
+          color: 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+          title: 'Tetapan Webhook & Whatsauto',
+          desc: 'Semak URL Google Apps Script untuk sel B2 Allstat & eksport log.',
+          steps: [
+            {
+              target: '#btnSettings',
+              title: 'Laci Tetapan Integrasi',
+              body: 'Klik "Tetapan" untuk buka panel sambungan Google Sheet & pautan terus ke Whatsauto (Sel B2).',
+              mood: 'talk',
+              showCursor: true
+            },
+            {
+              target: '#gsheetWebhookUrl',
+              title: 'URL Google Apps Script Web App',
+              body: 'Saya buka kejap laci ni untuk tunjuk! URL ni digunakan bila hantar Allstat & eksport log harian. Ada butang "URL Lalai" kalau tersilap ubah.',
+              mood: 'think',
+              showCursor: true,
+              onEnter: () => {
+                const drawer = $('settingsDrawer');
+                if (drawer && drawer.classList.contains('hidden')) {
+                  drawer.dataset.klippiTempOpen = '1';
+                  toggleSettingsDrawer(true);
+                }
+              }
+            }
+          ]
+        }
+      ];
+
+      // State
+      let isEnabled = false;
+      let isMinimized = false;
+      let lastActivityTs = Date.now();
+      let idleTimer = null;
+      let idleCycleCount = 0;
+      let lastTipIndex = -1;
+      let currentMood = 'idle';
+      let currentTutorial = null;
+      let currentStepIndex = 0;
+      let bubbleHideTimer = null;
+      let blinkTimer = null;
+
+      function setMood(mood, targetEl = dock) {
+        if (!targetEl) return;
+        const moods = ['idle', 'talk', 'happy', 'think', 'alert', 'sleep'];
+        moods.forEach(m => targetEl.classList.remove(`klippi-mood-${m}`));
+        targetEl.classList.add(`klippi-mood-${mood}`);
+        if (targetEl === dock) currentMood = mood;
+      }
+
+      function isDashboardReady() {
+        const admin = $('adminView');
+        const boot = $('bootOverlay');
+        const promptModal = $('staffPromptModal');
+        const reportModal = $('reportModal');
+        const adminVisible = admin && !admin.classList.contains('hidden');
+        const bootHidden = !boot || boot.classList.contains('hidden');
+        const promptHidden = !promptModal || promptModal.classList.contains('hidden');
+        const reportHidden = !reportModal || reportModal.classList.contains('hidden');
+        return adminVisible && bootHidden && promptHidden && reportHidden;
+      }
+
+      function isTutorialOpen() {
+        return !tutLayer.classList.contains('hidden') || !menuModal.classList.contains('hidden');
+      }
+
+      // Eye tracking toward cursor
+      function updatePupils(clientX, clientY) {
+        document.querySelectorAll('.klippi-pupil').forEach(pupil => {
+          const svg = pupil.closest('svg');
+          if (!svg) return;
+          const rect = svg.getBoundingClientRect();
+          if (rect.width === 0 || rect.height === 0) return;
+
+          const cx = Number(pupil.dataset.cx) || 50;
+          const cy = Number(pupil.dataset.cy) || 43;
+          const eyeScreenX = rect.left + (cx / 100) * rect.width;
+          const eyeScreenY = rect.top + (cy / 116) * rect.height;
+
+          const dx = clientX - eyeScreenX;
+          const dy = clientY - eyeScreenY;
+          const angle = Math.atan2(dy, dx);
+          const dist = Math.min(1, Math.hypot(dx, dy) / 140);
+          const tx = Math.cos(angle) * 3.8 * dist;
+          const ty = Math.sin(angle) * 4.8 * dist;
+
+          pupil.setAttribute('transform', `translate(${tx.toFixed(2)}, ${ty.toFixed(2)})`);
+        });
+      }
+
+      // Natural random blinking
+      function scheduleBlink() {
+        clearTimeout(blinkTimer);
+        blinkTimer = setTimeout(() => {
+          const eyelids = document.querySelectorAll('.klippi-eyelid');
+          const isSleeping = currentMood === 'sleep' && !isTutorialOpen();
+          if (!isSleeping) {
+            eyelids.forEach(el => {
+              el.setAttribute('ry', '13.2');
+              el.setAttribute('opacity', '1');
+            });
+            setTimeout(() => {
+              eyelids.forEach(el => {
+                el.setAttribute('ry', currentMood === 'sleep' ? '6.5' : '0');
+                el.setAttribute('opacity', currentMood === 'sleep' ? '0.92' : '0');
+              });
+            }, 135);
+          }
+          scheduleBlink();
+        }, 2600 + Math.random() * 3400);
+      }
+
+      function applySleepEyelids(sleeping) {
+        dock.querySelectorAll('.klippi-eyelid').forEach(el => {
+          el.setAttribute('ry', sleeping ? '7' : '0');
+          el.setAttribute('opacity', sleeping ? '0.92' : '0');
+        });
+      }
+
+      // Build smart contextual tip or random funny tip
+      function pickTip(forceRandom = false) {
+        const contextual = [];
+        try {
+          const dirtyCount = document.querySelectorAll('#unitsGrid .save-btn.bg-brand-600').length;
+          if (dirtyCount > 0) {
+            contextual.push({
+              mood: 'alert',
+              title: 'Eh, Belum Simpan!',
+              text: `Ada ${dirtyCount} kad unit ada tanda bintang (*) belum disimpan! Nanti penat-penat ubah hilang macam gaji hujung bulan 😅`
+            });
+          }
+
+          if (typeof units !== 'undefined' && Array.isArray(units) && units.length > 0) {
+            const readyUnits = units.filter(u => u.drip === 'Inden Sedia Diambil' || u.bukan_ubat === 'Inden Sedia Diambil');
+            const trolleyUnits = units.filter(u => String(u.perlu_troli).toLowerCase() === 'yes');
+            if (readyUnits.length > 0) {
+              contextual.push({
+                mood: 'talk',
+                title: `${readyUnits.length} Unit Sedia Diambil!`,
+                text: `Wah, ada ${readyUnits.length} unit dah Sedia Diambil! Nak hantar notifikasi serentak? Tekan butang hijau "Allstat" — kalau tak tahu, klik Tutorial!`
+              });
+            }
+            if (trolleyUnits.length > 0) {
+              contextual.push({
+                mood: 'think',
+                title: 'Mana Troli Kita? 🛒',
+                text: `Ada ${trolleyUnits.length} unit ditanda "Perlu Troli". Semoga troli cepat sampai ke stor sebelum kopi awak sejuk!`
+              });
+            }
+          }
+
+          if (!currentStaffEmail || currentStaffEmail === 'farmasi@ikn.gov.my') {
+            contextual.push({
+              mood: 'think',
+              title: 'Awak Siapa Ya?',
+              text: 'Nama staf belum diset! Taip nama kat bar atas supaya log harian tak tulis emel misteri je 😉'
+            });
+          }
+        } catch (_) { /* ignore */ }
+
+        if (!forceRandom && contextual.length > 0 && Math.random() < 0.55) {
+          return contextual[Math.floor(Math.random() * contextual.length)];
+        }
+
+        let idx = Math.floor(Math.random() * FUNNY_TIPS.length);
+        if (FUNNY_TIPS.length > 1 && idx === lastTipIndex) {
+          idx = (idx + 1) % FUNNY_TIPS.length;
+        }
+        lastTipIndex = idx;
+        return FUNNY_TIPS[idx];
+      }
+
+      // Show speech bubble dialog box
+      function showBubble({ title = 'Klippi Farmasi', text, mood = 'talk', autoHideMs = 0 }) {
+        if (!isEnabled || isMinimized || isTutorialOpen()) return;
+        clearTimeout(bubbleHideTimer);
+
+        bubbleTitle.textContent = title;
+        bubbleText.textContent = text;
+        bubble.classList.remove('hidden', 'is-closing');
+        // Restart pop-in animation cleanly
+        void bubble.offsetWidth;
+        setMood(mood, dock);
+        applySleepEyelids(mood === 'sleep');
+
+        if (autoHideMs > 0) {
+          bubbleHideTimer = setTimeout(hideBubble, autoHideMs);
+        }
+      }
+
+      function hideBubble() {
+        clearTimeout(bubbleHideTimer);
+        if (bubble.classList.contains('hidden')) return;
+        bubble.classList.add('is-closing');
+        setTimeout(() => {
+          bubble.classList.add('hidden');
+          bubble.classList.remove('is-closing');
+          setMood('idle', dock);
+          applySleepEyelids(false);
+        }, 170);
+      }
+
+      // Idle tooltip loop — ALWAYS pops a bubble tooltip when app is idle!
+      function scheduleIdleCheck(delayMs = IDLE_FIRST_MS) {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (!isEnabled || isMinimized || isTutorialOpen() || !isDashboardReady()) {
+            scheduleIdleCheck(IDLE_FIRST_MS);
+            return;
+          }
+
+          const tip = pickTip(false);
+          // Every 3rd idle cycle, act sleepy for comedic flair
+          if (idleCycleCount > 0 && idleCycleCount % 3 === 2) {
+            showBubble({
+              title: 'Zzz... Dashboard Senyap Je',
+              text: 'Hampir saya terlelap tunggu klik seterusnya! ' + tip.text,
+              mood: 'sleep'
+            });
+          } else {
+            showBubble(tip);
+          }
+
+          idleCycleCount++;
+          scheduleIdleCheck(IDLE_CYCLE_MS);
+        }, delayMs);
+      }
+
+      function registerActivity(ev) {
+        const now = Date.now();
+        if (ev && ev.type === 'mousemove') {
+          updatePupils(ev.clientX, ev.clientY);
+          // Throttle activity reset on continuous slight moves
+          if (now - lastActivityTs < 500) return;
+        }
+        lastActivityTs = now;
+        idleCycleCount = 0;
+
+        // If Klippi was sleeping because of idle, wake up happily on return
+        if (currentMood === 'sleep' && !isTutorialOpen()) {
+          setMood('idle', dock);
+          applySleepEyelids(false);
+        }
+
+        if (isEnabled && !isTutorialOpen()) {
+          scheduleIdleCheck(IDLE_FIRST_MS);
+        }
+      }
+
+      // Tutorial Picker Menu
+      function renderMenu() {
+        menuList.innerHTML = TUTORIALS.map(tut => `
+          <button type="button" data-tut-id="${tut.id}"
+            class="w-full text-left p-2.5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-brand-500 dark:hover:border-amber-400 bg-slate-50/70 dark:bg-slate-800/50 hover:bg-violet-50/70 dark:hover:bg-slate-800 transition flex items-center gap-3 group">
+            <div class="w-9 h-9 rounded-xl ${tut.color} flex items-center justify-center text-sm shrink-0 group-hover:scale-110 transition">
+              <i class="${tut.icon}"></i>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-extrabold text-slate-900 dark:text-white flex items-center justify-between gap-2">
+                <span class="truncate">${esc(tut.title)}</span>
+                <span class="text-[10px] font-bold text-slate-400 shrink-0">${tut.steps.length} langkah</span>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">${esc(tut.desc)}</p>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 group-hover:text-brand-600 dark:group-hover:text-amber-300 group-hover:translate-x-0.5 transition"></i>
+          </button>
+        `).join('');
+      }
+
+      function openMenu() {
+        if (!isEnabled) return;
+        hideBubble();
+        closeTutorial(false);
+        renderMenu();
+        menuModal.classList.remove('hidden');
+        clearTimeout(idleTimer);
+      }
+
+      function closeMenu() {
+        menuModal.classList.add('hidden');
+        scheduleIdleCheck(IDLE_FIRST_MS);
+      }
+
+      // Tutorial Spotlight Positioning Engine
+      function getVisibleTarget(selector) {
+        if (!selector) return null;
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return null;
+        const style = window.getComputedStyle(el);
+        if (style.display === 'none' || style.visibility === 'hidden') return null;
+        return el;
+      }
+
+      function positionTutorialStep() {
+        if (!currentTutorial) return;
+        const step = currentTutorial.steps[currentStepIndex];
+        if (!step) return;
+
+        const targetEl = getVisibleTarget(step.target);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pad = Number(step.pad) || 8;
+
+        // Measure guide box roughly after text is populated
+        const boxRect = guideBox.getBoundingClientRect();
+        const bw = Math.min(boxRect.width || 370, vw - 24);
+        const bh = boxRect.height || 190;
+
+        if (!targetEl) {
+          // Graceful centered fallback if element isn't visible (e.g. empty unit list or mobile hidden input)
+          spotlight.classList.add('is-centered');
+          spotlight.style.top = `${vh / 2}px`;
+          spotlight.style.left = `${vw / 2}px`;
+          spotlight.style.width = '0px';
+          spotlight.style.height = '0px';
+          cursorEl.classList.add('opacity-0');
+          guideBox.classList.remove('is-flipped');
+          guideBox.style.left = `${Math.max(12, Math.round((vw - bw) / 2))}px`;
+          guideBox.style.top = `${Math.max(16, Math.round((vh - bh) / 2))}px`;
+          return;
+        }
+
+        const r = targetEl.getBoundingClientRect();
+        const sx = Math.max(4, r.left - pad);
+        const sy = Math.max(4, r.top - pad);
+        const sw = Math.min(vw - sx - 4, r.width + pad * 2);
+        const sh = Math.min(vh - sy - 4, r.height + pad * 2);
+
+        spotlight.classList.remove('is-centered');
+        spotlight.style.left = `${Math.round(sx)}px`;
+        spotlight.style.top = `${Math.round(sy)}px`;
+        spotlight.style.width = `${Math.round(sw)}px`;
+        spotlight.style.height = `${Math.round(sh)}px`;
+
+        // Virtual animated cursor pointing at target center-right
+        if (step.showCursor !== false) {
+          const cx = Math.min(vw - 24, r.left + Math.min(r.width * 0.62, r.width - 12));
+          const cy = Math.min(vh - 24, r.top + Math.min(r.height * 0.58, r.height - 8));
+          cursorEl.style.left = `${Math.round(cx)}px`;
+          cursorEl.style.top = `${Math.round(cy)}px`;
+          cursorEl.classList.remove('opacity-0');
+        } else {
+          cursorEl.classList.add('opacity-0');
+        }
+
+        // Smart placement for Klippi + Tutorial Card (avoid covering the spotlighted control!)
+        let left = 12;
+        let top = 12;
+        let flipped = false;
+
+        if (vw < 640) {
+          // Mobile: place neatly below if target is in upper half, else above
+          left = Math.max(10, Math.round((vw - bw) / 2));
+          if (r.top + r.height / 2 < vh * 0.5) {
+            top = Math.min(vh - bh - 12, sy + sh + 16);
+          } else {
+            top = Math.max(12, sy - bh - 16);
+          }
+        } else {
+          const spaceBelow = vh - (sy + sh);
+          const spaceAbove = sy;
+          const spaceRight = vw - (sx + sw);
+          const spaceLeft = sx;
+
+          if (spaceBelow >= bh + 22) {
+            top = sy + sh + 16;
+            left = Math.max(12, Math.min(vw - bw - 12, sx));
+          } else if (spaceAbove >= bh + 22) {
+            top = sy - bh - 16;
+            left = Math.max(12, Math.min(vw - bw - 12, sx));
+          } else if (spaceRight >= bw + 22) {
+            left = sx + sw + 16;
+            top = Math.max(16, Math.min(vh - bh - 16, sy));
+          } else if (spaceLeft >= bw + 22) {
+            left = sx - bw - 16;
+            top = Math.max(16, Math.min(vh - bh - 16, sy));
+            flipped = true;
+          } else {
+            top = Math.max(16, Math.min(vh - bh - 16, vh - bh - 20));
+            left = Math.max(12, Math.round((vw - bw) / 2));
+          }
+        }
+
+        guideBox.classList.toggle('is-flipped', flipped);
+        guideBox.style.left = `${Math.round(left)}px`;
+        guideBox.style.top = `${Math.round(top)}px`;
+      }
+
+      function renderCurrentStep() {
+        if (!currentTutorial) return;
+        const total = currentTutorial.steps.length;
+        const step = currentTutorial.steps[currentStepIndex];
+
+        if (typeof step.onEnter === 'function') {
+          try { step.onEnter(); } catch (_) {}
+        }
+
+        // Scroll target into view smoothly before measuring
+        const rawTarget = step.target ? document.querySelector(step.target) : null;
+        if (rawTarget) {
+          const r = rawTarget.getBoundingClientRect();
+          const outOfView = r.top < 75 || r.bottom > window.innerHeight - 60;
+          if (outOfView) {
+            rawTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+
+        stepBadge.textContent = `Langkah ${currentStepIndex + 1} / ${total}`;
+        stepTitle.textContent = step.title;
+        stepBody.textContent = step.body;
+
+        if (typeof step.previewFn === 'function') {
+          stepPreview.textContent = step.previewFn();
+          stepPreview.classList.remove('hidden');
+        } else {
+          stepPreview.textContent = '';
+          stepPreview.classList.add('hidden');
+        }
+
+        const pct = Math.round(((currentStepIndex + 1) / total) * 100);
+        stepProgress.style.width = `${pct}%`;
+
+        prevBtn.disabled = currentStepIndex === 0;
+        nextBtn.innerHTML = currentStepIndex === total - 1
+          ? 'Selesai <i class="fa-solid fa-check ml-1"></i>'
+          : 'Seterusnya <i class="fa-solid fa-arrow-right ml-1"></i>';
+
+        setMood(step.mood || 'talk', guideBox);
+
+        // Re-trigger subtle pop animation on the card
+        guideCard.style.animation = 'none';
+        void guideCard.offsetWidth;
+        guideCard.style.animation = '';
+
+        // Wait a tick for scroll/layout to settle before positioning spotlight
+        requestAnimationFrame(() => positionTutorialStep());
+        setTimeout(positionTutorialStep, 320);
+      }
+
+      function startTutorial(tutId) {
+        const tut = TUTORIALS.find(t => t.id === tutId);
+        if (!tut) return;
+        currentTutorial = tut;
+        currentStepIndex = 0;
+
+        menuModal.classList.add('hidden');
+        hideBubble();
+        clearTimeout(idleTimer);
+        tutLayer.classList.remove('hidden');
+        renderCurrentStep();
+      }
+
+      function cleanupTempDrawer() {
+        const drawer = $('settingsDrawer');
+        if (drawer && drawer.dataset.klippiTempOpen === '1') {
+          delete drawer.dataset.klippiTempOpen;
+          toggleSettingsDrawer(false);
+        }
+      }
+
+      function closeTutorial(celebrate = false) {
+        if (!currentTutorial && tutLayer.classList.contains('hidden')) return;
+        const finishedTitle = currentTutorial?.title || '';
+        currentTutorial = null;
+        tutLayer.classList.add('hidden');
+        cursorEl.classList.add('opacity-0');
+        cleanupTempDrawer();
+
+        if (celebrate && finishedTitle) {
+          showBubble({
+            title: 'Hebat! Tutorial Tamat 🎉',
+            text: `Tahniah! Awak dah khatam "${finishedTitle}". Sekarang awak rasmi jadi pro STATUFL! Klik saya lagi kalau nak ulang.`,
+            mood: 'happy',
+            autoHideMs: 8000
+          });
+        }
+        scheduleIdleCheck(IDLE_FIRST_MS);
+      }
+
+      // Public hooks used by admin.html actions
+      window.klippiSetEnabled = function (enabled) {
+        isEnabled = Boolean(enabled);
+        if (isEnabled) {
+          if (!isMinimized) {
+            dock.classList.remove('hidden');
+            restorePill.classList.add('hidden');
+          } else {
+            dock.classList.add('hidden');
+            restorePill.classList.remove('hidden');
+          }
+          scheduleIdleCheck(IDLE_FIRST_MS);
+        } else {
+          clearTimeout(idleTimer);
+          hideBubble();
+          closeTutorial(false);
+          menuModal.classList.add('hidden');
+          dock.classList.add('hidden');
+          restorePill.classList.add('hidden');
+        }
+      };
+
+      window.klippiGreet = function (staffName = '') {
+        if (!isEnabled || isMinimized || isTutorialOpen()) return;
+        const cleanName = String(staffName || '').trim();
+        showBubble({
+          title: cleanName ? `Hai, ${cleanName}!` : 'Selamat Datang!',
+          text: cleanName
+            ? `Saya Klippi 📎 — pembantu farmasi paling rajin (dan paling suka menyibuk). Klik saya bila-bila masa untuk tutorial beranimasi!`
+            : `Saya Klippi 📎! Duduk diam kejap pun saya bagi tip tau. Klik saya untuk tutorial kemas kini status, Allstat & lain-lain!`,
+          mood: 'happy'
+        });
+        scheduleIdleCheck(IDLE_CYCLE_MS);
+      };
+
+      window.klippiCelebrate = function (title, text) {
+        if (!isEnabled || isMinimized || isTutorialOpen()) return;
+        showBubble({ title, text, mood: 'happy', autoHideMs: 6500 });
+        scheduleIdleCheck(IDLE_CYCLE_MS);
+      };
+
+      // Event Bindings
+      $('klippiAvatarBtn')?.addEventListener('click', () => {
+        openMenu();
+      });
+
+      $('klippiMinimizeBtn')?.addEventListener('click', e => {
+        e.stopPropagation();
+        isMinimized = true;
+        hideBubble();
+        dock.classList.add('hidden');
+        restorePill.classList.remove('hidden');
+      });
+
+      restorePill?.addEventListener('click', () => {
+        isMinimized = false;
+        restorePill.classList.add('hidden');
+        dock.classList.remove('hidden');
+        showBubble({
+          title: 'Saya Balik! 🎉',
+          text: 'Tak sempat rindu pun dah panggil balik! Nak tengok tutorial apa hari ni?',
+          mood: 'happy'
+        });
+        scheduleIdleCheck(IDLE_CYCLE_MS);
+      });
+
+      $('klippiBubbleClose')?.addEventListener('click', hideBubble);
+      $('klippiBubbleOkBtn')?.addEventListener('click', hideBubble);
+      $('klippiBubbleTutorialBtn')?.addEventListener('click', openMenu);
+      $('klippiBubbleNextTipBtn')?.addEventListener('click', () => {
+        showBubble(pickTip(true));
+        scheduleIdleCheck(IDLE_CYCLE_MS);
+      });
+
+      $('klippiMenuCloseBtn')?.addEventListener('click', closeMenu);
+      $('klippiRandomJokeBtn')?.addEventListener('click', () => {
+        closeMenu();
+        showBubble(FUNNY_TIPS[Math.floor(Math.random() * FUNNY_TIPS.length)]);
+        scheduleIdleCheck(IDLE_CYCLE_MS);
+      });
+
+      menuModal?.addEventListener('click', e => {
+        if (e.target === menuModal) closeMenu();
+      });
+
+      menuList?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-tut-id]');
+        if (!btn) return;
+        startTutorial(btn.dataset.tutId);
+      });
+
+      $('klippiTutCloseBtn')?.addEventListener('click', () => closeTutorial(false));
+      $('klippiTutMenuBtn')?.addEventListener('click', openMenu);
+      prevBtn?.addEventListener('click', () => {
+        if (!currentTutorial || currentStepIndex <= 0) return;
+        currentStepIndex--;
+        renderCurrentStep();
+      });
+      nextBtn?.addEventListener('click', () => {
+        if (!currentTutorial) return;
+        if (currentStepIndex < currentTutorial.steps.length - 1) {
+          currentStepIndex++;
+          renderCurrentStep();
+        } else {
+          closeTutorial(true);
+        }
+      });
+
+      // Keyboard navigation for tutorial & menu
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          if (!tutLayer.classList.contains('hidden')) closeTutorial(false);
+          else if (!menuModal.classList.contains('hidden')) closeMenu();
+        } else if (!tutLayer.classList.contains('hidden')) {
+          if (e.key === 'ArrowRight' || e.key === 'Enter') {
+            e.preventDefault();
+            nextBtn?.click();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            prevBtn?.click();
+          }
+        }
+      });
+
+      // Reposition spotlight on resize/scroll
+      window.addEventListener('resize', () => {
+        if (currentTutorial) positionTutorialStep();
+      });
+      window.addEventListener('scroll', () => {
+        if (currentTutorial) positionTutorialStep();
+      }, { passive: true });
+
+      // Global user activity listeners for idle tooltip detection + eye tracking
+      ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click', 'input', 'change'].forEach(evtName => {
+        document.addEventListener(evtName, registerActivity, { passive: true });
+      });
+
+      scheduleBlink();
+    })();
 
     initAuth();
   </script>
