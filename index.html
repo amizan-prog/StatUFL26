@@ -282,6 +282,166 @@ h3 {
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <!-- Supabase SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- CAPT.SOL ANIMATED CAPSULE ASSISTANT STYLES -->
+  <style>
+    #captSolContainer {
+      position: fixed;
+      z-index: 65;
+      pointer-events: none;
+      transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1), right 1.1s ease, bottom 1.1s ease, opacity 0.3s ease;
+    }
+    #captSolContainer.is-roaming {
+      transition: left 4.5s linear, top 4.5s linear;
+    }
+    #captSolContainer.is-hidden {
+      opacity: 0;
+      pointer-events: none !important;
+      transform: scale(0.85);
+    }
+    #captSolActor {
+      pointer-events: auto;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      gap: 0.25rem;
+      user-select: none;
+      filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.32));
+      transition: transform 0.2s ease;
+    }
+    #captSolActor:hover {
+      transform: scale(1.06) translateY(-3px);
+    }
+    #captSolCapsule {
+      width: 68px;
+      height: 82px;
+      animation: captSolFloat 2.8s ease-in-out infinite;
+    }
+    #captSolContainer.is-pushing #captSolCapsule {
+      animation: captSolWaddle 0.55s ease-in-out infinite;
+    }
+    #captSolCart {
+      display: none;
+      width: 62px;
+      height: 54px;
+      animation: captSolCartBump 0.55s ease-in-out infinite;
+    }
+    #captSolContainer.is-pushing #captSolCart {
+      display: block;
+    }
+    @keyframes captSolFloat {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-7px) rotate(2deg); }
+    }
+    @keyframes captSolWaddle {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-4px) rotate(4deg); }
+    }
+    @keyframes captSolCartBump {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    .capt-sol-bubble {
+      pointer-events: auto;
+      position: absolute;
+      bottom: calc(100% + 10px);
+      right: 0;
+      width: min(290px, calc(100vw - 2rem));
+      background: var(--color-surface, #ffffff);
+      color: var(--color-text, #0f172a);
+      border: 2px solid var(--color-primary, #7c3aed);
+      border-radius: 1rem;
+      padding: 0.75rem 0.9rem;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.25);
+      font-size: 0.78rem;
+      line-height: 1.4;
+      opacity: 0;
+      transform: translateY(8px) scale(0.95);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .capt-sol-bubble.is-open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+    .capt-sol-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      right: 26px;
+      width: 14px;
+      height: 14px;
+      background: var(--color-surface, #ffffff);
+      border-right: 2px solid var(--color-primary, #7c3aed);
+      border-bottom: 2px solid var(--color-primary, #7c3aed);
+      transform: rotate(45deg);
+    }
+    .capt-sol-bubble.bubble-left {
+      right: auto;
+      left: 0;
+    }
+    .capt-sol-bubble.bubble-left::after {
+      right: auto;
+      left: 26px;
+    }
+    .capt-sol-bubble.bubble-below {
+      bottom: auto;
+      top: calc(100% + 10px);
+    }
+    .capt-sol-bubble.bubble-below::after {
+      bottom: auto;
+      top: -8px;
+      border-right: none;
+      border-bottom: none;
+      border-left: 2px solid var(--color-primary, #7c3aed);
+      border-top: 2px solid var(--color-primary, #7c3aed);
+    }
+    /* Tutorial Spotlight Overlay */
+    #captSolTutorialOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(2, 6, 23, 0.68);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    #captSolTutorialOverlay.is-open {
+      display: flex;
+    }
+    .capt-sol-spotlight {
+      position: relative;
+      z-index: 81 !important;
+      box-shadow: 0 0 0 4px #7c3aed, 0 0 28px rgba(124, 58, 237, 0.75) !important;
+      border-radius: 1rem !important;
+      transition: box-shadow 0.3s ease;
+    }
+    /* Snooze / Wake floating pill */
+    #captSolWakeBtn {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      z-index: 64;
+      display: none;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.75rem;
+      border-radius: 999px;
+      background: var(--color-primary, #7c3aed);
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(124, 58, 237, 0.35);
+      cursor: pointer;
+    }
+    #captSolWakeBtn.is-visible {
+      display: inline-flex;
+    }
+  </style>
+
 </head>
 <body class="min-h-screen antialiased flex flex-col pb-12 selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-contrast)] titlebar-hidden">
   <!-- STARTUP BOOTING OVERLAY (BY % — APPEARS ONLY IF STARTUP > 3s) -->
@@ -551,6 +711,31 @@ h3 {
           <p id="bmTtsVoiceStatus" class="text-[11px] text-[var(--color-muted)]" role="status" aria-live="polite">1 suara Bahasa Indonesia tersedia sebagai pilihan kedua.</p>
           <p class="text-[11px] text-[var(--color-muted)]">Jika suara Bahasa Indonesia tidak tersedia, pelayar akan menggunakan suara lalai yang tersedia pada peranti.</p>
         </div>
+        <section class="rounded-xl border border-slate-200 dark:border-slate-800 p-3.5 space-y-2.5" aria-labelledby="settingsTutorialTitle">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span id="settingsTutorialTitle" class="block text-xs font-semibold">Tutorial Interaktif (Capt.Sol)</span>
+              <span class="block text-[11px] text-[var(--color-muted)] mt-0.5">Buka panduan langkah demi langkah bersama Capt.Sol untuk semua fungsi papan pemuka.</span>
+            </div>
+            <button type="button" onclick="closeSettings(); captSolOpenTutorial(false);"
+              class="shrink-0 px-3 py-1.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-primary-contrast)] text-xs font-bold hover:opacity-90 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-graduation-cap"></i>
+              <span>Buka Tutorial</span>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="closeSettings(); captSolOpenTutorial(true);"
+              class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-semibold hover:border-[var(--color-primary)] transition flex items-center gap-1.5">
+              <i class="fa-solid fa-play text-[var(--color-primary)]"></i>
+              <span>Auto-Play Tutorial (5s)</span>
+            </button>
+            <button type="button" onclick="captSolWakeUp(); closeSettings();"
+              class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-[11px] font-semibold hover:border-[var(--color-primary)] transition flex items-center gap-1.5">
+              <i class="fa-solid fa-capsules text-[var(--color-primary)]"></i>
+              <span>Panggil Capt.Sol</span>
+            </button>
+          </div>
+        </section>
         <div id="settingsStatus" class="hidden p-3 rounded-xl text-xs font-medium"></div>
       </div>
       <div class="modal-footer p-4 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-800 flex justify-between"><button onclick="testConnection()" data-t="testConnection" class="text-brand-600 font-semibold text-xs">Uji Sambungan</button>
@@ -3494,4 +3679,598 @@ function status(v) {
       });
     })();
   </script>
+
+  <!-- CAPT.SOL ANIMATED CAPSULE ASSISTANT -->
+  <div id="captSolContainer" style="right: 20px; bottom: 20px;">
+    <!-- Speech Bubble Dialog -->
+    <div id="captSolBubble" class="capt-sol-bubble" role="dialog" aria-live="polite" aria-label="Capt.Sol Assistant">
+      <div class="flex items-center justify-between gap-2 mb-1.5">
+        <span class="font-extrabold text-[11px] uppercase tracking-wider text-[var(--color-primary)] flex items-center gap-1.5">
+          <i class="fa-solid fa-capsules"></i> Capt.Sol
+        </span>
+        <div class="flex items-center gap-1">
+          <button type="button" onclick="event.stopPropagation(); captSolSnooze(10)" title="Snooze 10 minit" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+            <i class="fa-solid fa-moon"></i> 10m
+          </button>
+          <button type="button" onclick="event.stopPropagation(); captSolToggleMute()" id="captSolMuteBtn" title="Bisu / Aktifkan tip" class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[10px] font-bold text-slate-600 dark:text-slate-300">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+          <button type="button" onclick="event.stopPropagation(); captSolHideBubble()" title="Tutup" class="px-1.5 py-0.5 rounded text-slate-400 hover:text-slate-700 dark:hover:text-white text-[11px]">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+      <p id="captSolText" class="text-xs font-medium text-[var(--color-text)]"></p>
+      <div class="mt-2 pt-2 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+        <button type="button" onclick="event.stopPropagation(); captSolOpenTutorial()" class="px-2.5 py-1 rounded-lg bg-[var(--color-primary)] text-white text-[10px] font-bold hover:opacity-90">
+          <i class="fa-solid fa-graduation-cap mr-1"></i>Tutorial
+        </button>
+        <button type="button" onclick="event.stopPropagation(); captSolNextTip()" class="text-[10px] font-semibold text-[var(--color-muted)] hover:text-[var(--color-primary)]">
+          Tip Lain <i class="fa-solid fa-arrow-right ml-0.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Animated Medicine Capsule + Optional Trolley Cart -->
+    <div id="captSolActor" onclick="captSolOpenTutorial()" title="Klik Capt.Sol untuk Tutorial Interaktif!">
+      <!-- Trolley Cart SVG (shown during roaming animations) -->
+      <svg id="captSolCart" viewBox="0 0 80 68" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="8" y="14" width="52" height="32" rx="4" fill="#cbd5e1" stroke="#334155" stroke-width="3"/>
+        <rect x="14" y="6" width="16" height="14" rx="3" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <rect x="33" y="4" width="18" height="16" rx="3" fill="#10b981" stroke="#065f46" stroke-width="2"/>
+        <path d="M22 10v6M19 13h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <path d="M60 14 L72 6 L74 10" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+        <line x1="8" y1="28" x2="60" y2="28" stroke="#64748b" stroke-width="2"/>
+        <circle cx="20" cy="54" r="7" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+        <circle cx="48" cy="54" r="7" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>
+      </svg>
+
+      <!-- Medicine Capsule Hero SVG -->
+      <svg id="captSolCapsule" viewBox="0 0 90 112" xmlns="http://www.w3.org/2000/svg" aria-label="Capt.Sol Medicine Capsule">
+        <!-- Cape -->
+        <path d="M22 38 Q4 62 12 86 Q28 76 34 62 Z" fill="#6d28d9" opacity="0.9"/>
+        <!-- Capsule Body (Bottom White Half) -->
+        <rect x="20" y="14" width="50" height="76" rx="25" fill="#f8fafc" stroke="#1e293b" stroke-width="3.5"/>
+        <!-- Capsule Top Half (Brand Violet) -->
+        <path d="M20 39 A25 25 0 0 1 70 39 L70 52 L20 52 Z" fill="#7c3aed" stroke="#1e293b" stroke-width="3.5"/>
+        <!-- Glossy Highlight -->
+        <path d="M30 28 A14 14 0 0 1 42 22" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+        <!-- Eyes -->
+        <ellipse cx="35" cy="40" rx="5.5" ry="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+        <ellipse cx="55" cy="40" rx="5.5" ry="6.5" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+        <circle cx="36" cy="41" r="2.8" fill="#0f172a"/>
+        <circle cx="56" cy="41" r="2.8" fill="#0f172a"/>
+        <circle cx="37" cy="39.5" r="1" fill="#ffffff"/>
+        <circle cx="57" cy="39.5" r="1" fill="#ffffff"/>
+        <!-- Happy Smile -->
+        <path d="M37 62 Q45 70 53 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
+        <!-- Little Belt Badge -->
+        <rect x="34" y="50" width="22" height="7" rx="3.5" fill="#fbbf24" stroke="#92400e" stroke-width="1.5"/>
+        <!-- Feet -->
+        <ellipse cx="34" cy="96" rx="9" ry="5" fill="#1e293b"/>
+        <ellipse cx="56" cy="96" rx="9" ry="5" fill="#1e293b"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Wake Button (shown when Capt.Sol is Snoozed or Muted) -->
+  <button id="captSolWakeBtn" type="button" onclick="captSolWakeUp()" title="Panggil semula Capt.Sol">
+    <i class="fa-solid fa-capsules"></i>
+    <span id="captSolWakeLabel">Capt.Sol (Snooze)</span>
+  </button>
+
+  <!-- INTERACTIVE TUTORIAL LAYER -->
+  <div id="captSolTutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="captSolTutTitle">
+    <div class="w-full max-w-md bg-[var(--color-surface,#ffffff)] text-[var(--color-text,#0f172a)] border-2 border-[var(--color-primary,#7c3aed)] rounded-2xl shadow-2xl overflow-hidden">
+      <div class="p-4 bg-[var(--color-primary,#7c3aed)] text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
+            <i class="fa-solid fa-capsules text-lg"></i>
+          </div>
+          <div>
+            <h3 id="captSolTutTitle" class="text-sm font-extrabold">Tutorial Interaktif Capt.Sol</h3>
+            <p id="captSolTutStepCount" class="text-[11px] text-white/80">Langkah 1 / 4</p>
+          </div>
+        </div>
+        <button type="button" onclick="captSolCloseTutorial()" class="w-8 h-8 rounded-lg hover:bg-white/20 flex items-center justify-center" aria-label="Tutup tutorial">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3">
+        <h4 id="captSolTutHeading" class="text-sm font-bold text-[var(--color-primary,#7c3aed)]"></h4>
+        <p id="captSolTutBody" class="text-xs leading-relaxed text-[var(--color-text,#0f172a)]"></p>
+        <div id="captSolTutQuoteWrap" class="hidden rounded-xl border border-violet-200 dark:border-violet-800 bg-violet-50 dark:bg-violet-950/40 px-3 py-2 text-[11px] italic text-violet-800 dark:text-violet-200 flex items-start gap-2">
+          <i class="fa-solid fa-capsules mt-0.5 shrink-0"></i>
+          <span id="captSolTutQuote"></span>
+        </div>
+      </div>
+
+      <div class="p-3.5 bg-slate-50 dark:bg-slate-800/60 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="captSolSnooze(10); captSolCloseTutorial();" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[11px] font-semibold">
+            <i class="fa-solid fa-moon mr-1"></i>Snooze 10m
+          </button>
+          <button type="button" onclick="captSolToggleMute()" class="px-2.5 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[11px] font-semibold">
+            <i class="fa-solid fa-volume-xmark mr-1"></i>Mute
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="captSolPrevBtn" onclick="captSolStepTutorial(-1)" class="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs font-bold">
+            Kembali
+          </button>
+          <button type="button" id="captSolNextBtn" onclick="captSolStepTutorial(1)" class="px-3.5 py-1.5 rounded-lg bg-[var(--color-primary,#7c3aed)] text-white text-xs font-bold">
+            Seterusnya
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- CAPT.SOL CONTROLLER SCRIPT -->
+  <script>
+    (() => {
+      const IDLE_DELAY_MS = 15000; // 15 seconds idle trigger
+      const AUTOPLAY_STEP_MS = 5000; // 5 seconds per tutorial step during autoplay
+      const MUTE_KEY = 'capt_sol_muted';
+      const SNOOZE_KEY = 'capt_sol_snooze_until';
+
+      const FUNNY_QUOTES_BM = [
+        "Beep boop! Saya Capt.Sol! Ada troli ubat yang belum diambil ke tu? Jangan biarkan dia sejuk!",
+        "Eh, 15 saat tak bergerak ni... tengah minum kopi ke? Klik saya kalau nak tengok tutorial pantas!",
+        "Tips pro: Klik mana-mana kad wad untuk dengar status suara. Lagi laju daripada baca satu-satu!",
+        "Kalau status dah hijau 'SEDIA', cepat-cepat hantar runner. Nanti saya tolak troli sendiri pula!",
+        "Nak fokus satu wad sahaja? Pilih kod wad anda pada dropdown 'Pin Ward' di atas.",
+        "Kapsul pun perlukan rehat, tapi ubat pesakit tak boleh tunggu! Jom semak status hijau.",
+        "Troli saya kosong lagi ni... tolonglah siapkan satu dua inden supaya saya ada kerja sikit!",
+        "Kata orang, ketawa itu ubat terbaik... tapi ubat kat stor farmasi tetap kena ambil tepat masa!",
+        "Amaran manja: Kalau tak aktif lama sangat, saya mungkin curi-curi tekan butang Refresh!",
+        "Saya bukan Clippy dari Windows 98, saya Capt.Sol versi 2026 — lebih laju, lebih comel, kurang bunyi!",
+        "Nak tukar bahasa BM/EN atau Mod Gelap? Semua butang ada dekat bar atas tu!",
+        "Jangan lupa aktifkan Notifikasi dan Skrin Kekal Aktif kalau guna monitor wad!"
+      ];
+
+      const FUNNY_QUOTES_EN = [
+        "Beep boop! I'm Capt.Sol! Any medicine trolley waiting for pickup? Don't let it get lonely!",
+        "15 seconds of stillness... grabbing coffee? Click me for a quick dashboard tour!",
+        "Pro tip: Tap any unit card (or speaker icon) to hear its live status read out loud!",
+        "Green 'READY' badge means it's go-time! Send someone before I push the trolley myself!",
+        "Need to focus on one ward? Pick your ward from the 'Pin Ward' dropdown at the top.",
+        "Even capsules need cardio! Watch me glide around the edges pushing this medicine trolley.",
+        "My trolley is feeling light today... got any ready indents to load up?",
+        "They say laughter is the best medicine, but pharmacy stock still needs to be picked up on time!",
+        "Not Clippy from Windows 98 — I'm Capt.Sol 2026! Faster, rounder, and way better at pharmacy.",
+        "Friendly warning: Stay idle too long and I'll do another lap around the screen!",
+        "Need to switch BM/EN or Dark Mode? Both buttons are right there on the top bar!",
+        "Need a quiet shift? Hit Snooze 10m or Mute in my bubble — no hard feelings!"
+      ];
+
+      const TUTORIAL_STEPS = [
+        {
+          selector: '#search',
+          titleBm: '1. Cari & Tapis Unit',
+          titleEn: '1. Search & Filter Units',
+          bodyBm: 'Gunakan kotak carian atau tab tapis (Semua, Sedia Diambil, Perlu Troli, Segera) untuk mencari kod wad seperti W5A, ICU atau IPC dengan pantas.',
+          bodyEn: 'Use the search bar or filter tabs (All Units, Indent Ready, Need Trolley, Urgent) to quickly locate wards like W5A, ICU, or IPC.'
+        },
+        {
+          selector: '#wardPin',
+          titleBm: '2. Pin Wad & Auto-Umum',
+          titleEn: '2. Pin Ward & Auto-Announce',
+          bodyBm: 'Pilih wad anda di menu Pin Ward supaya papan pemuka hanya memaparkan wad anda. Aktifkan "Auto-announce" untuk pengumuman suara automatik apabila status berubah.',
+          bodyEn: 'Select your ward in Pin Ward to focus the screen on your unit. Enable Auto-announce for voice alerts whenever your ward status updates.'
+        },
+        {
+          selector: '#grid .status-card',
+          titleBm: '3. Audio Kad & Sahkan Pengambilan',
+          titleEn: '3. Audio Cards & Confirm Pickup',
+          bodyBm: 'Klik mana-mana kad unit untuk mendengar bacaan status Inden Drip, Bukan Ubat dan Kuantiti Troli. Apabila wad dipinkan sudah Sedia, tekan "Sahkan Telah Diambil".',
+          bodyEn: 'Click any unit card to hear Drip, Consumables, and Trolley quantities read aloud. When a pinned ward is Ready, tap "Confirm Collected" to reset.'
+        },
+        {
+          selector: 'nav button[onclick="toggleLang()"]',
+          titleBm: '4. Tukar Bahasa (BM / EN)',
+          titleEn: '4. Change Language (BM / EN)',
+          bodyBm: 'Tekan butang bahasa EN / BM di bar navigasi atas untuk menukar keseluruhan paparan dan bacaan suara antara Bahasa Melayu dan Bahasa Inggeris.',
+          bodyEn: 'Tap the EN / BM language button on the top navigation bar to switch the dashboard interface and voice announcements between Malay and English.'
+        },
+        {
+          selector: 'nav button[onclick="toggleTheme()"]',
+          titleBm: '5. Mod Gelap / Cerah',
+          titleEn: '5. Dark / Light Mode',
+          bodyBm: 'Tekan butang Mod Gelap (ikon bulan/matahari) untuk menukar tema skrin mengikut keselesaan mata, terutamanya semasa syif malam.',
+          bodyEn: 'Tap the Dark Mode button (moon/sun icon) to switch themes for comfortable viewing, especially during night shifts.'
+        },
+        {
+          selector: 'nav button[onclick="enableNotifications()"]',
+          titleBm: '6. Notifikasi',
+          titleEn: '6. Notifications',
+          bodyBm: 'Tekan butang Notifikasi (ikon loceng) dan benarkan kebenaran pelayar untuk menerima pemberitahuan apabila status inden berubah atau ada siaran baharu.',
+          bodyEn: 'Tap the Notifications button (bell icon) and allow browser permission to receive alerts whenever indent statuses change or new broadcasts arrive.'
+        },
+        {
+          selector: '#stayAwakeButton',
+          titleBm: '7. Skrin Kekal Aktif',
+          titleEn: '7. Keep Screen Awake',
+          bodyBm: 'Tekan butang Skrin Kekal Aktif (ikon kunci) supaya paparan telefon atau monitor wad tidak terpadam atau tidur secara automatik semasa pemantauan.',
+          bodyEn: 'Tap the Keep Screen Awake button (lock icon) so your phone or ward monitor stays on and does not automatically dim or sleep.'
+        },
+        {
+          selector: '#pwaInstallNavBtn',
+          titleBm: '8. Pasang App (PWA)',
+          titleEn: '8. Install App (PWA)',
+          bodyBm: 'Tekan butang Pasang App untuk memasang STATUFL ke skrin utama telefon atau PC sebagai aplikasi standalone skrin penuh dengan akses lebih pantas.',
+          bodyEn: 'Tap Install App to add STATUFL to your phone or PC home screen as a standalone fullscreen app for faster access.'
+        },
+        {
+          selector: 'nav button[onclick="openSettings()"]',
+          titleBm: '9. Menu-Menu Tetapan',
+          titleEn: '9. Settings Menu Options',
+          bodyBm: 'Klik butang Tetapan (ikon gear) untuk mengurus: (a) Emel Laporan Lawatan Harian Web (Daftar / Berhenti langgan), (b) Mod Monitor Dinding (paparan tanpa pagination & auto-gerak), (c) Audio & Notifikasi Suara, (d) Tetapan Suara TTS & kelajuan bacaan, (e) Uji Sambungan, serta (f) Tutorial Interaktif Capt.Sol.',
+          bodyEn: 'Open Settings (gear icon) to manage: (a) Daily Web Visit Report Email (Subscribe / Unsubscribe), (b) Wall Monitor Mode (all units without pagination & auto-scroll), (c) Audio & Voice Notifications, (d) TTS voice & reading speed, (e) Test Connection, and (f) Capt.Sol Interactive Tutorial.'
+        }
+      ];
+
+      let idleTimer = null;
+      let autoNextTipTimer = null;
+      let autoPlayTutTimer = null;
+      let roamTimer = null;
+      let tipIndex = 0;
+      let tutIndex = 0;
+      let isTutAutoPlaying = false;
+      let activeSpotlightEl = null;
+      let isRoaming = false;
+      let currentCornerIdx = 3; // start bottom-right
+
+      const isEn = () => (typeof lang !== 'undefined' && lang === 'en');
+      const isMuted = () => localStorage.getItem(MUTE_KEY) === 'yes';
+      const isSnoozed = () => Number(localStorage.getItem(SNOOZE_KEY) || 0) > Date.now();
+
+      const pickRandomQuote = () => {
+        const list = isEn() ? FUNNY_QUOTES_EN : FUNNY_QUOTES_BM;
+        let nextIdx = Math.floor(Math.random() * list.length);
+        if (nextIdx === tipIndex && list.length > 1) nextIdx = (nextIdx + 1) % list.length;
+        tipIndex = nextIdx;
+        return list[tipIndex];
+      };
+
+      // Safe edge/corner positions so Capt.Sol never parks in the middle blocking data behind
+      const getCornerCoords = (cornerIdx) => {
+        const vw = Math.max(320, window.innerWidth);
+        const vh = Math.max(320, window.innerHeight);
+        const margin = 16;
+        const charW = 136; // capsule + trolley width
+        const charH = 92;
+        const topSafe = 76; // clear sticky top nav
+
+        const corners = [
+          { left: margin, top: topSafe },                                        // top-left edge
+          { left: Math.max(margin, vw - charW - margin), top: topSafe },          // top-right edge
+          { left: margin, top: Math.max(topSafe, vh - charH - margin) },          // bottom-left corner
+          { left: Math.max(margin, vw - charW - margin), top: Math.max(topSafe, vh - charH - margin) } // bottom-right corner
+        ];
+        return corners[cornerIdx % corners.length];
+      };
+
+      const pickRandomCorner = () => {
+        let next = Math.floor(Math.random() * 4);
+        if (next === currentCornerIdx) next = (next + 1) % 4;
+        currentCornerIdx = next;
+        return getCornerCoords(next);
+      };
+
+      const updateMuteIcon = () => {
+        const btn = document.getElementById('captSolMuteBtn');
+        if (!btn) return;
+        btn.innerHTML = isMuted()
+          ? '<i class="fa-solid fa-volume-xmark text-red-500"></i>'
+          : '<i class="fa-solid fa-volume-high"></i>';
+      };
+
+      const updateWakePill = () => {
+        const container = document.getElementById('captSolContainer');
+        const wakeBtn = document.getElementById('captSolWakeBtn');
+        const wakeLabel = document.getElementById('captSolWakeLabel');
+        if (!container || !wakeBtn) return;
+
+        const snoozed = isSnoozed();
+        const muted = isMuted();
+        if (snoozed || muted) {
+          container.classList.add('is-hidden');
+          wakeBtn.classList.add('is-visible');
+          if (wakeLabel) {
+            wakeLabel.textContent = snoozed
+              ? (isEn() ? 'Capt.Sol (Snoozed)' : 'Capt.Sol (Snooze)')
+              : (isEn() ? 'Capt.Sol (Muted)' : 'Capt.Sol (Bisu)');
+          }
+        } else {
+          container.classList.remove('is-hidden');
+          wakeBtn.classList.remove('is-visible');
+        }
+        updateMuteIcon();
+      };
+
+      const adjustBubblePosition = () => {
+        const container = document.getElementById('captSolContainer');
+        const bubble = document.getElementById('captSolBubble');
+        if (!container || !bubble) return;
+        const rect = container.getBoundingClientRect();
+        bubble.classList.toggle('bubble-left', rect.left < 240);
+        bubble.classList.toggle('bubble-below', rect.top < 200);
+      };
+
+      const moveToCorner = (cornerIdx, smooth = true) => {
+        const container = document.getElementById('captSolContainer');
+        if (!container) return;
+        const pos = getCornerCoords(cornerIdx);
+        container.classList.toggle('is-roaming', smooth);
+        container.classList.toggle('is-pushing', smooth);
+        container.style.right = 'auto';
+        container.style.bottom = 'auto';
+        container.style.left = `${pos.left}px`;
+        container.style.top = `${pos.top}px`;
+        if (!smooth) {
+          isRoaming = false;
+          adjustBubblePosition();
+        }
+      };
+
+      const clearAutoNextTip = () => {
+        clearTimeout(autoNextTipTimer);
+        autoNextTipTimer = null;
+      };
+
+      const clearAutoPlayTut = () => {
+        clearTimeout(autoPlayTutTimer);
+        autoPlayTutTimer = null;
+      };
+
+      const scheduleAutoNextTip = () => {
+        clearAutoNextTip();
+        if (isMuted() || isSnoozed()) return;
+        autoNextTipTimer = setTimeout(() => {
+          if (isMuted() || isSnoozed() || isRoaming) return;
+          const tut = document.getElementById('captSolTutorialOverlay');
+          if (tut && tut.classList.contains('is-open')) return;
+          captSolNextTip();
+        }, IDLE_DELAY_MS);
+      };
+
+      const parkInCornerOnActivity = () => {
+        if (!isRoaming) return;
+        clearTimeout(roamTimer);
+        isRoaming = false;
+        const container = document.getElementById('captSolContainer');
+        if (!container) return;
+        captSolHideBubble();
+        container.classList.remove('is-roaming', 'is-pushing');
+        const pos = getCornerCoords(currentCornerIdx);
+        container.style.right = 'auto';
+        container.style.bottom = 'auto';
+        container.style.left = `${pos.left}px`;
+        container.style.top = `${pos.top}px`;
+        adjustBubblePosition();
+      };
+
+      const showBubble = text => {
+        if (isMuted() || isSnoozed() || isRoaming) return;
+        const bubble = document.getElementById('captSolBubble');
+        const textEl = document.getElementById('captSolText');
+        if (!bubble || !textEl) return;
+        textEl.textContent = text;
+        adjustBubblePosition();
+        bubble.classList.add('is-open');
+        scheduleAutoNextTip();
+      };
+
+      window.captSolHideBubble = () => {
+        clearAutoNextTip();
+        document.getElementById('captSolBubble')?.classList.remove('is-open');
+      };
+
+      window.captSolNextTip = () => {
+        showBubble(pickRandomQuote());
+      };
+
+      window.captSolToggleMute = () => {
+        const nextMuted = !isMuted();
+        localStorage.setItem(MUTE_KEY, nextMuted ? 'yes' : 'no');
+        if (nextMuted) {
+          captSolHideBubble();
+          clearAutoPlayTut();
+        }
+        updateWakePill();
+      };
+
+      window.captSolSnooze = minutes => {
+        const until = Date.now() + Number(minutes || 10) * 60 * 1000;
+        localStorage.setItem(SNOOZE_KEY, String(until));
+        captSolHideBubble();
+        clearAutoPlayTut();
+        updateWakePill();
+      };
+
+      window.captSolWakeUp = () => {
+        localStorage.removeItem(SNOOZE_KEY);
+        localStorage.setItem(MUTE_KEY, 'no');
+        updateWakePill();
+        captSolNextTip();
+      };
+
+      // Random roaming glide along edge/corner space pushing trolley cart,
+      // bubble CLOSED during glide, opens ONLY after parking in empty corner.
+      const startRoamingMove = () => {
+        if (isMuted() || isSnoozed()) return;
+        const container = document.getElementById('captSolContainer');
+        if (!container) return;
+
+        captSolHideBubble();
+        isRoaming = true;
+
+        const targetPos = pickRandomCorner();
+        container.classList.add('is-pushing', 'is-roaming');
+        container.style.right = 'auto';
+        container.style.bottom = 'auto';
+        container.style.left = `${targetPos.left}px`;
+        container.style.top = `${targetPos.top}px`;
+
+        clearTimeout(roamTimer);
+        roamTimer = setTimeout(() => {
+          isRoaming = false;
+          container.classList.remove('is-roaming', 'is-pushing');
+          adjustBubblePosition();
+          captSolNextTip();
+        }, 4600);
+      };
+
+      const resetIdleTimer = () => {
+        parkInCornerOnActivity();
+        clearAutoNextTip();
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          if (isMuted() || isSnoozed()) return;
+          const tut = document.getElementById('captSolTutorialOverlay');
+          if (tut && tut.classList.contains('is-open')) return;
+
+          // Randomly choose either:
+          // - 45% chance: autoplay interactive tutorial (auto next step every 5s) with funny quote & animation
+          // - 55% chance: glide across corners pushing trolley cart + funny quote bubble
+          if (Math.random() < 0.45) {
+            captSolOpenTutorial(true);
+          } else {
+            startRoamingMove();
+          }
+        }, IDLE_DELAY_MS);
+      };
+
+      // Interactive Tutorial Overlay
+      const clearSpotlight = () => {
+        if (activeSpotlightEl) {
+          activeSpotlightEl.classList.remove('capt-sol-spotlight');
+          activeSpotlightEl = null;
+        }
+      };
+
+      const scheduleNextAutoPlayStep = () => {
+        clearAutoPlayTut();
+        if (!isTutAutoPlaying || isMuted() || isSnoozed()) return;
+        autoPlayTutTimer = setTimeout(() => {
+          if (!isTutAutoPlaying) return;
+          const tut = document.getElementById('captSolTutorialOverlay');
+          if (!tut || !tut.classList.contains('is-open')) return;
+          if (tutIndex + 1 >= TUTORIAL_STEPS.length) {
+            captSolCloseTutorial();
+          } else {
+            tutIndex += 1;
+            renderTutorialStep();
+          }
+        }, AUTOPLAY_STEP_MS);
+      };
+
+      const renderTutorialStep = () => {
+        const step = TUTORIAL_STEPS[tutIndex];
+        if (!step) return;
+        clearSpotlight();
+
+        const target = document.querySelector(step.selector);
+        if (target) {
+          target.classList.add('capt-sol-spotlight');
+          activeSpotlightEl = target;
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        // Animate Capt.Sol pushing trolley smoothly between corners during autoplay
+        if (isTutAutoPlaying) {
+          const container = document.getElementById('captSolContainer');
+          if (container) {
+            const pos = pickRandomCorner();
+            container.classList.add('is-pushing', 'is-roaming');
+            container.style.right = 'auto';
+            container.style.bottom = 'auto';
+            container.style.left = `${pos.left}px`;
+            container.style.top = `${pos.top}px`;
+            clearTimeout(roamTimer);
+            roamTimer = setTimeout(() => {
+              container.classList.remove('is-roaming', 'is-pushing');
+            }, 4200);
+          }
+        }
+
+        document.getElementById('captSolTutTitle').textContent = isEn() ? 'Capt.Sol Interactive Tutorial' : 'Tutorial Interaktif Capt.Sol';
+        const autoLabel = isTutAutoPlaying ? ' • Auto 5s' : '';
+        document.getElementById('captSolTutStepCount').textContent = `${isEn() ? 'Step' : 'Langkah'} ${tutIndex + 1} / ${TUTORIAL_STEPS.length}${autoLabel}`;
+        document.getElementById('captSolTutHeading').textContent = isEn() ? step.titleEn : step.titleBm;
+        document.getElementById('captSolTutBody').textContent = isEn() ? step.bodyEn : step.bodyBm;
+
+        const quoteWrap = document.getElementById('captSolTutQuoteWrap');
+        const quoteEl = document.getElementById('captSolTutQuote');
+        if (quoteWrap && quoteEl) {
+          quoteEl.textContent = pickRandomQuote();
+          quoteWrap.classList.remove('hidden');
+        }
+
+        document.getElementById('captSolPrevBtn').disabled = tutIndex === 0;
+        document.getElementById('captSolPrevBtn').textContent = isEn() ? 'Back' : 'Kembali';
+        document.getElementById('captSolNextBtn').textContent = tutIndex === TUTORIAL_STEPS.length - 1
+          ? (isEn() ? 'Finish' : 'Selesai')
+          : (isEn() ? 'Next' : 'Seterusnya');
+
+        if (isTutAutoPlaying) {
+          scheduleNextAutoPlayStep();
+        }
+      };
+
+      window.captSolOpenTutorial = (autoPlay = false) => {
+        clearTimeout(roamTimer);
+        clearAutoNextTip();
+        clearAutoPlayTut();
+        isRoaming = false;
+        isTutAutoPlaying = Boolean(autoPlay);
+        const container = document.getElementById('captSolContainer');
+        if (container) container.classList.remove('is-roaming', 'is-pushing');
+        captSolHideBubble();
+        tutIndex = 0;
+        document.getElementById('captSolTutorialOverlay')?.classList.add('is-open');
+        renderTutorialStep();
+      };
+
+      window.captSolCloseTutorial = () => {
+        clearAutoPlayTut();
+        isTutAutoPlaying = false;
+        clearSpotlight();
+        const container = document.getElementById('captSolContainer');
+        if (container) container.classList.remove('is-roaming', 'is-pushing');
+        document.getElementById('captSolTutorialOverlay')?.classList.remove('is-open');
+        resetIdleTimer();
+      };
+
+      window.captSolStepTutorial = delta => {
+        // Manual step click cancels auto-advance countdown so user can read comfortably
+        clearAutoPlayTut();
+        isTutAutoPlaying = false;
+        const next = tutIndex + delta;
+        if (next < 0) return;
+        if (next >= TUTORIAL_STEPS.length) {
+          captSolCloseTutorial();
+          return;
+        }
+        tutIndex = next;
+        renderTutorialStep();
+      };
+
+      document.addEventListener('DOMContentLoaded', () => {
+        moveToCorner(currentCornerIdx, false);
+        updateWakePill();
+        resetIdleTimer();
+        ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
+          document.addEventListener(evt, resetIdleTimer, { passive: true });
+        });
+        window.addEventListener('resize', () => {
+          if (!isRoaming) moveToCorner(currentCornerIdx, false);
+        });
+      });
+    })();
+  </script>
+
 </body></html>
