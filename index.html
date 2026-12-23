@@ -414,12 +414,20 @@ h3 {
     #captSolTutorialOverlay.is-open {
       display: flex;
     }
+    nav.capt-sol-nav-elevated {
+      z-index: 82 !important;
+      transform: translateY(0) !important;
+      opacity: 1 !important;
+      pointer-events: auto !important;
+    }
     .capt-sol-spotlight {
       position: relative;
-      z-index: 82 !important;
-      border-radius: 1rem !important;
-      box-shadow: 0 0 0 4px #facc15, 0 0 0 8px rgba(124, 58, 237, 0.85), 0 0 36px rgba(250, 204, 21, 0.7) !important;
+      z-index: 83 !important;
+      border-radius: 0.75rem !important;
+      box-shadow: 0 0 0 4px #facc15, 0 0 0 8px rgba(124, 58, 237, 0.9), 0 0 36px rgba(250, 204, 21, 0.85) !important;
       animation: captSolSpotlightPulse 1.3s ease-in-out infinite !important;
+      opacity: 1 !important;
+      filter: none !important;
     }
     @keyframes captSolSpotlightPulse {
       0%, 100% { box-shadow: 0 0 0 4px #facc15, 0 0 0 8px rgba(124, 58, 237, 0.85), 0 0 28px rgba(250, 204, 21, 0.55); }
@@ -4269,6 +4277,7 @@ function status(v) {
           activeSpotlightEl.classList.remove('capt-sol-spotlight');
           activeSpotlightEl = null;
         }
+        document.querySelector('nav')?.classList.remove('capt-sol-nav-elevated');
         hidePointerArrow();
       };
 
@@ -4295,9 +4304,18 @@ function status(v) {
 
         const target = document.querySelector(step.selector);
         if (target) {
+          const parentNav = target.closest('nav');
+          if (parentNav) {
+            document.body.classList.remove('titlebar-hidden', 'wall-nav-hidden');
+            parentNav.classList.add('capt-sol-nav-elevated');
+          }
           target.classList.add('capt-sol-spotlight');
           activeSpotlightEl = target;
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (!parentNav) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
           setTimeout(() => positionPointerArrow(target), 220);
         }
 
