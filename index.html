@@ -289,15 +289,16 @@ h3 {
       position: fixed;
       z-index: 65;
       pointer-events: none;
-      transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1), right 1.1s ease, bottom 1.1s ease, opacity 0.3s ease;
+      transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1), top 1.1s cubic-bezier(0.22, 1, 0.36, 1), right 1.1s ease, bottom 1.1s ease, opacity 0.35s ease, transform 0.35s ease;
     }
     #captSolContainer.is-roaming {
       transition: left 4.5s linear, top 4.5s linear;
     }
-    #captSolContainer.is-hidden {
+    #captSolContainer.is-hidden,
+    #captSolContainer.is-auto-hidden {
       opacity: 0;
       pointer-events: none !important;
-      transform: scale(0.85);
+      transform: scale(0.78) translateY(14px);
     }
     #captSolActor {
       pointer-events: auto;
@@ -397,13 +398,14 @@ h3 {
       border-left: 2px solid var(--color-primary, #7c3aed);
       border-top: 2px solid var(--color-primary, #7c3aed);
     }
-    /* Tutorial Spotlight Overlay */
+
+    /* Highlighted Interactive Tutorial Spotlight & Animated Pointer Arrow */
     #captSolTutorialOverlay {
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(2, 6, 23, 0.68);
-      backdrop-filter: blur(2px);
+      background: rgba(2, 6, 23, 0.72);
+      backdrop-filter: blur(2.5px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -414,11 +416,49 @@ h3 {
     }
     .capt-sol-spotlight {
       position: relative;
-      z-index: 81 !important;
-      box-shadow: 0 0 0 4px #7c3aed, 0 0 28px rgba(124, 58, 237, 0.75) !important;
+      z-index: 82 !important;
       border-radius: 1rem !important;
-      transition: box-shadow 0.3s ease;
+      box-shadow: 0 0 0 4px #facc15, 0 0 0 8px rgba(124, 58, 237, 0.85), 0 0 36px rgba(250, 204, 21, 0.7) !important;
+      animation: captSolSpotlightPulse 1.3s ease-in-out infinite !important;
     }
+    @keyframes captSolSpotlightPulse {
+      0%, 100% { box-shadow: 0 0 0 4px #facc15, 0 0 0 8px rgba(124, 58, 237, 0.85), 0 0 28px rgba(250, 204, 21, 0.55); }
+      50% { box-shadow: 0 0 0 6px #fde047, 0 0 0 12px rgba(124, 58, 237, 0.65), 0 0 42px rgba(250, 204, 21, 0.9); }
+    }
+    #captSolPointerArrow {
+      position: fixed;
+      z-index: 85;
+      display: none;
+      pointer-events: none;
+      color: #facc15;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.65));
+      font-size: 2rem;
+      line-height: 1;
+      animation: captSolArrowBounce 0.7s ease-in-out infinite;
+    }
+    #captSolPointerArrow.is-visible {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.15rem;
+    }
+    .capt-sol-arrow-badge {
+      background: #facc15;
+      color: #0f172a;
+      font-size: 0.65rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
+    @keyframes captSolArrowBounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-9px); }
+    }
+
     /* Snooze / Wake floating pill */
     #captSolWakeBtn {
       position: fixed;
@@ -440,8 +480,37 @@ h3 {
     #captSolWakeBtn.is-visible {
       display: inline-flex;
     }
-  </style>
 
+    /* Mobile-Adaptive Compact Layout (prevents crowded screen) */
+    @media (max-width: 640px) {
+      #captSolCapsule {
+        width: 48px;
+        height: 58px;
+      }
+      #captSolCart {
+        width: 44px;
+        height: 38px;
+      }
+      .capt-sol-bubble {
+        width: min(240px, calc(100vw - 1.5rem));
+        padding: 0.6rem 0.75rem;
+        font-size: 0.72rem;
+      }
+      #captSolTutorialOverlay {
+        align-items: flex-end;
+        padding: 0.75rem;
+      }
+      #captSolPointerArrow {
+        font-size: 1.55rem;
+      }
+      #captSolWakeBtn {
+        bottom: 0.75rem;
+        right: 0.75rem;
+        padding: 0.35rem 0.6rem;
+        font-size: 0.65rem;
+      }
+    }
+  </style>
 </head>
 <body class="min-h-screen antialiased flex flex-col pb-12 selection:bg-[var(--color-primary)] selection:text-[var(--color-primary-contrast)] titlebar-hidden">
   <!-- STARTUP BOOTING OVERLAY (BY % — APPEARS ONLY IF STARTUP > 3s) -->
@@ -3759,6 +3828,12 @@ function status(v) {
     <span id="captSolWakeLabel">Capt.Sol (Snooze)</span>
   </button>
 
+  <!-- ANIMATED TUTORIAL POINTER ARROW -->
+  <div id="captSolPointerArrow" aria-hidden="true">
+    <span id="captSolArrowLabel" class="capt-sol-arrow-badge">DI SINI</span>
+    <i id="captSolArrowIcon" class="fa-solid fa-arrow-down"></i>
+  </div>
+
   <!-- INTERACTIVE TUTORIAL LAYER -->
   <div id="captSolTutorialOverlay" role="dialog" aria-modal="true" aria-labelledby="captSolTutTitle">
     <div class="w-full max-w-md bg-[var(--color-surface,#ffffff)] text-[var(--color-text,#0f172a)] border-2 border-[var(--color-primary,#7c3aed)] rounded-2xl shadow-2xl overflow-hidden">
@@ -3924,6 +3999,7 @@ function status(v) {
       let currentCornerIdx = 3; // start bottom-right
 
       const isEn = () => (typeof lang !== 'undefined' && lang === 'en');
+      const isMobile = () => window.innerWidth <= 640;
       const isMuted = () => localStorage.getItem(MUTE_KEY) === 'yes';
       const isSnoozed = () => Number(localStorage.getItem(SNOOZE_KEY) || 0) > Date.now();
 
@@ -3935,14 +4011,15 @@ function status(v) {
         return list[tipIndex];
       };
 
-      // Safe edge/corner positions so Capt.Sol never parks in the middle blocking data behind
+      // Safe edge/corner positions adapted for both desktop & mobile screens
       const getCornerCoords = (cornerIdx) => {
-        const vw = Math.max(320, window.innerWidth);
+        const vw = Math.max(300, window.innerWidth);
         const vh = Math.max(320, window.innerHeight);
-        const margin = 16;
-        const charW = 136; // capsule + trolley width
-        const charH = 92;
-        const topSafe = 76; // clear sticky top nav
+        const mobile = isMobile();
+        const margin = mobile ? 10 : 16;
+        const charW = mobile ? 96 : 136;
+        const charH = mobile ? 64 : 92;
+        const topSafe = mobile ? 64 : 76;
 
         const corners = [
           { left: margin, top: topSafe },                                        // top-left edge
@@ -3996,8 +4073,8 @@ function status(v) {
         const bubble = document.getElementById('captSolBubble');
         if (!container || !bubble) return;
         const rect = container.getBoundingClientRect();
-        bubble.classList.toggle('bubble-left', rect.left < 240);
-        bubble.classList.toggle('bubble-below', rect.top < 200);
+        bubble.classList.toggle('bubble-left', rect.left < 220);
+        bubble.classList.toggle('bubble-below', rect.top < 180);
       };
 
       const moveToCorner = (cornerIdx, smooth = true) => {
@@ -4037,20 +4114,25 @@ function status(v) {
         }, IDLE_DELAY_MS);
       };
 
-      const parkInCornerOnActivity = () => {
-        if (!isRoaming) return;
+      const autoHideOnActivity = () => {
+        const container = document.getElementById('captSolContainer');
+        const tut = document.getElementById('captSolTutorialOverlay');
+        if (tut && tut.classList.contains('is-open')) return;
+        if (!container) return;
+
         clearTimeout(roamTimer);
         isRoaming = false;
-        const container = document.getElementById('captSolContainer');
-        if (!container) return;
         captSolHideBubble();
         container.classList.remove('is-roaming', 'is-pushing');
-        const pos = getCornerCoords(currentCornerIdx);
-        container.style.right = 'auto';
-        container.style.bottom = 'auto';
-        container.style.left = `${pos.left}px`;
-        container.style.top = `${pos.top}px`;
-        adjustBubblePosition();
+        // Auto-hide Capt.Sol smoothly while user is actively using the dashboard
+        container.classList.add('is-auto-hidden');
+      };
+
+      const revealCaptSolForIdle = () => {
+        if (isMuted() || isSnoozed()) return;
+        const container = document.getElementById('captSolContainer');
+        if (!container) return;
+        container.classList.remove('is-auto-hidden');
       };
 
       const showBubble = text => {
@@ -4058,6 +4140,7 @@ function status(v) {
         const bubble = document.getElementById('captSolBubble');
         const textEl = document.getElementById('captSolText');
         if (!bubble || !textEl) return;
+        revealCaptSolForIdle();
         textEl.textContent = text;
         adjustBubblePosition();
         bubble.classList.add('is-open');
@@ -4095,16 +4178,18 @@ function status(v) {
         localStorage.removeItem(SNOOZE_KEY);
         localStorage.setItem(MUTE_KEY, 'no');
         updateWakePill();
+        revealCaptSolForIdle();
+        moveToCorner(currentCornerIdx, false);
         captSolNextTip();
       };
 
-      // Random roaming glide along edge/corner space pushing trolley cart,
-      // bubble CLOSED during glide, opens ONLY after parking in empty corner.
+      // Random roaming glide along edge/corner space pushing trolley cart
       const startRoamingMove = () => {
         if (isMuted() || isSnoozed()) return;
         const container = document.getElementById('captSolContainer');
         if (!container) return;
 
+        revealCaptSolForIdle();
         captSolHideBubble();
         isRoaming = true;
 
@@ -4125,7 +4210,7 @@ function status(v) {
       };
 
       const resetIdleTimer = () => {
-        parkInCornerOnActivity();
+        autoHideOnActivity();
         clearAutoNextTip();
         clearTimeout(idleTimer);
         idleTimer = setTimeout(() => {
@@ -4133,9 +4218,6 @@ function status(v) {
           const tut = document.getElementById('captSolTutorialOverlay');
           if (tut && tut.classList.contains('is-open')) return;
 
-          // Randomly choose either:
-          // - 45% chance: autoplay interactive tutorial (auto next step every 5s) with funny quote & animation
-          // - 55% chance: glide across corners pushing trolley cart + funny quote bubble
           if (Math.random() < 0.45) {
             captSolOpenTutorial(true);
           } else {
@@ -4144,12 +4226,50 @@ function status(v) {
         }, IDLE_DELAY_MS);
       };
 
+      // Animated pointer arrow pointing directly at the spotlighted element
+      const hidePointerArrow = () => {
+        document.getElementById('captSolPointerArrow')?.classList.remove('is-visible');
+      };
+
+      const positionPointerArrow = (targetEl) => {
+        const arrow = document.getElementById('captSolPointerArrow');
+        const label = document.getElementById('captSolArrowLabel');
+        const icon = document.getElementById('captSolArrowIcon');
+        if (!arrow || !targetEl) {
+          hidePointerArrow();
+          return;
+        }
+        const rect = targetEl.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) {
+          hidePointerArrow();
+          return;
+        }
+
+        if (label) label.textContent = isEn() ? 'LOOK HERE' : 'DI SINI';
+        arrow.classList.add('is-visible');
+
+        const centerX = rect.left + rect.width / 2;
+        const showBelow = rect.top < 78;
+
+        if (showBelow) {
+          if (icon) icon.className = 'fa-solid fa-arrow-up';
+          arrow.style.top = `${Math.min(window.innerHeight - 60, rect.bottom + 8)}px`;
+        } else {
+          if (icon) icon.className = 'fa-solid fa-arrow-down';
+          arrow.style.top = `${Math.max(8, rect.top - 56)}px`;
+        }
+        const clampedLeft = Math.max(40, Math.min(window.innerWidth - 40, centerX));
+        arrow.style.left = `${clampedLeft}px`;
+        arrow.style.transform = 'translateX(-50%)';
+      };
+
       // Interactive Tutorial Overlay
       const clearSpotlight = () => {
         if (activeSpotlightEl) {
           activeSpotlightEl.classList.remove('capt-sol-spotlight');
           activeSpotlightEl = null;
         }
+        hidePointerArrow();
       };
 
       const scheduleNextAutoPlayStep = () => {
@@ -4178,12 +4298,13 @@ function status(v) {
           target.classList.add('capt-sol-spotlight');
           activeSpotlightEl = target;
           target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => positionPointerArrow(target), 220);
         }
 
-        // Animate Capt.Sol pushing trolley smoothly between corners during autoplay
-        if (isTutAutoPlaying) {
+        if (isTutAutoPlaying && !isMobile()) {
           const container = document.getElementById('captSolContainer');
           if (container) {
+            revealCaptSolForIdle();
             const pos = pickRandomCorner();
             container.classList.add('is-pushing', 'is-roaming');
             container.style.right = 'auto';
@@ -4228,7 +4349,10 @@ function status(v) {
         isRoaming = false;
         isTutAutoPlaying = Boolean(autoPlay);
         const container = document.getElementById('captSolContainer');
-        if (container) container.classList.remove('is-roaming', 'is-pushing');
+        if (container) {
+          container.classList.remove('is-roaming', 'is-pushing');
+          revealCaptSolForIdle();
+        }
         captSolHideBubble();
         tutIndex = 0;
         document.getElementById('captSolTutorialOverlay')?.classList.add('is-open');
@@ -4246,7 +4370,6 @@ function status(v) {
       };
 
       window.captSolStepTutorial = delta => {
-        // Manual step click cancels auto-advance countdown so user can read comfortably
         clearAutoPlayTut();
         isTutAutoPlaying = false;
         const next = tutIndex + delta;
@@ -4262,13 +4385,19 @@ function status(v) {
       document.addEventListener('DOMContentLoaded', () => {
         moveToCorner(currentCornerIdx, false);
         updateWakePill();
+        // Start auto-hidden while dashboard is freshly active; appears after 15s idle
+        document.getElementById('captSolContainer')?.classList.add('is-auto-hidden');
         resetIdleTimer();
         ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach(evt => {
           document.addEventListener(evt, resetIdleTimer, { passive: true });
         });
         window.addEventListener('resize', () => {
           if (!isRoaming) moveToCorner(currentCornerIdx, false);
+          if (activeSpotlightEl) positionPointerArrow(activeSpotlightEl);
         });
+        window.addEventListener('scroll', () => {
+          if (activeSpotlightEl) positionPointerArrow(activeSpotlightEl);
+        }, { passive: true });
       });
     })();
   </script>
